@@ -1,0 +1,10 @@
+/*
+  Hides images, videos and iframes while <html> has data-huet-media-pending,
+  so their original colors don't flash before recolorMedia takes them over.
+  Set the attribute in a script in <head>, only when a theme will recolor
+  media; recolorMedia removes it once its mounts hide what they're still
+  recoloring themselves. See huet/media.
+*/
+html[data-huet-media-pending] :is(img, video, iframe) {
+  visibility: hidden;
+}

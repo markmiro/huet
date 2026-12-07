@@ -19,6 +19,7 @@ export default defineConfig({
       entry: {
         index: "src/core/index.ts",
         images: "src/core/images.ts",
+        media: "src/core/media.ts",
         internal: "src/internal.ts",
         "tailwind-merge": "src/tailwind-merge.ts",
       },

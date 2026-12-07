@@ -17,13 +17,13 @@ const transformers = [transformerNotationDiff(), huetShikiTransformer()];
 const install = `pnpm add huet               # theming, any framework
 pnpm add huet-react         # optional: the React theme configurator`;
 const quickStart = `import { mountTheme, themes, type Theme } from "huet";
-import { mountImages } from "huet/images";
+import { recolorMedia } from "huet/media";
 import "huet/styles.css";
 
 const theme: Theme = { neutral: ["#233b91", "#ffffff"] };
 const root = document.querySelector<HTMLElement>("#app")!;
 const colors = mountTheme(root, theme);
-const images = mountImages(root, theme); // recolors <img data-huet-recolor>
+recolorMedia(root, theme); // recolors <img>, <svg>, <video> and <iframe> marked data-huet-recolor
 
 // Later: dark mode, then another theme, without rerendering
 colors.update(theme, { background: 0 });

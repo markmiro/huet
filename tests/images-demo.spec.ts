@@ -18,9 +18,10 @@ test("images follow the configurator's theme", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
   await page.goto("/images");
-  // The default theme, Base, has the ramps images are assumed to be in, so they show as they are.
-  await expect(page.locator("img[data-huet-recolor]").first()).toHaveAttribute("data-huet-recolored", "original");
-  await expect(page.locator("#page canvas[data-huet-image]")).toHaveCount(0);
+  // The default theme, Base, has the ramps images are assumed to be in, so recolorMedia leaves them as they are.
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Base");
+  await expect(page.locator("#page canvas")).toHaveCount(0);
+  await expect(page.locator("#page [data-huet-recolored]")).toHaveCount(0);
 
   const isRecolored = (prints: (string | null)[]) => prints.every((print) => print !== null);
   await pickTheme(page, "Sunset");
