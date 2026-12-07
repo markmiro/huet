@@ -326,6 +326,45 @@ function latticeOf(
   return lattice;
 }
 
+const unchanged = new Map<string, boolean>();
+/**
+ * Whether recoloring into `target` leaves every color as it is, to within
+ * half an 8-bit step: its strength for this kind of media is 0, or its ramps
+ * are the source's, as the default preset's are. Mounts show the originals
+ * for such a theme instead of drawing copies of them. A theme `contrast`
+ * below 1, which fades images and SVGs, isn't part of this.
+ */
+export function changesNothing(
+  target: Theme,
+  options: Pick<RecolorOptions, "source" | "invert"> = {},
+  media: "images" | "svgs" = "images",
+): boolean {
+  if (options.invert) return false;
+  const settings = target[media];
+  if (settings?.strength === 0) return checkTheme(target), true;
+  const key = JSON.stringify([target.neutral, target.colorModel, target.colors, settings, options.source ?? null]);
+  let result = unchanged.get(key);
+  if (result === undefined) {
+    const map = recolorer(target, { source: options.source }, media);
+    // A lattice through every corner of the RGB cube, and the grays between.
+    const steps = 9;
+    result = true;
+    search: for (let r = 0; r < steps; r++)
+      for (let g = 0; g < steps; g++)
+        for (let b = 0; b < steps; b++) {
+          const rgb = [r / (steps - 1), g / (steps - 1), b / (steps - 1)];
+          const out = map(rgb[0], rgb[1], rgb[2]);
+          if (out.some((v, i) => Math.abs(Math.min(1, Math.max(0, v)) - rgb[i]) > 0.5 / 255)) {
+            result = false;
+            break search;
+          }
+        }
+    if (unchanged.size >= 64) unchanged.clear();
+    unchanged.set(key, result);
+  }
+  return result;
+}
+
 /** A color on a theme's neutral ramp, or on a hue ramp at anchor chroma. */
 export function rampColor(theme: Theme, t: number, hue?: Hue): Triple {
   const { low, high, neutralAt, a, b } = frame(theme);

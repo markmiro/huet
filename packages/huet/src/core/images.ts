@@ -1,12 +1,14 @@
-import { dropFilter, filtersOver, liftFilter, reportStuck } from "./filters";
+import { colorFilter, dropFilter, filtersOver, liftFilter, pageFilter, reportStuck } from "./filters";
+import { overlay, type Overlay } from "./overlay";
 import { gpuRecolor, lutFor, type ImageOptions } from "./raster";
-import { applyLut } from "./recolor";
+import { applyLut, changesNothing, recolorer } from "./recolor";
 import type { Theme } from "./theme";
 
 export {
   applyLut,
   applyTransform,
   buildLut,
+  changesNothing,
   coordinatesOf,
   rampColor,
   recolorer,
@@ -96,44 +98,69 @@ export interface MountImagesOptions extends ImageOptions {
 interface Entry {
   /** The decoded original, once the `<img>` has loaded it. */
   image?: HTMLImageElement;
-  /** Shows the recolored pixels in place of the `<img>`. */
+  /** Shows the recolored pixels over the `<img>`, and the layer that places it. */
   canvas?: HTMLCanvasElement;
+  layer?: Overlay;
   /** Whether the canvas holds the current original, drawn at some version. */
   ready: boolean;
   /** The theme and options version the canvas was last drawn with. */
   drawn: number;
   failed: boolean;
   hovering: boolean;
-  /** Whether the `<img>` or the canvas is near the viewport. */
-  near: { img: boolean; canvas: boolean };
+  /** The original was showing, as it does while the theme changes nothing, so it stays until the first draw. */
+  holding: boolean;
+  /** Whether the `<img>` is near the viewport. */
+  near: boolean;
   generation: number;
   /** The inline styles this mount overrode on the `<img>`, to put back. */
   saved: Map<string, [string, string]>;
-  /** Color filters folded into the canvas, with the element that sets each one; lifted while the canvas shows. */
+  /** Color filters on ancestors, folded into the canvas, with the element that sets each one; lifted while the canvas shows. */
   filters: { el: Element; filter: string }[];
-  leave?: () => void;
+  /** The rest of the image's own filter (`blur()`, `drop-shadow()`, …), which the canvas takes on. */
+  filter: string;
+  listeners: [string, EventListener][];
 }
 
-/** Attributes the canvas copies from its `<img>`, and keeps in sync. */
-const mirrored = ["class", "title", "alt"];
+/** A theme that leaves images as they are: one that maps no color, and doesn't fade them. */
+const isOff = (theme: Theme, options: ImageOptions) =>
+  changesNothing(theme, options) && !((theme.contrast ?? 1) < 1);
+
+/** Paints the image's content far outside its box, which clips it, so only its border, background and shadow show. */
+const away = "-100000px -100000px";
+/** What the canvas takes from the `<img>`'s computed style, as the page sets it, so it draws the same way. */
+const copied = ["object-fit", "object-position", "opacity", "image-rendering", "visibility"] as const;
 
 /**
  * Recolor matching `<img>` elements under `root` into a theme, and keep them
  * recolored as images are added, change `src`, or the theme is updated.
- * Each image is drawn into a `<canvas>` inserted after it, which takes the
- * image's class and inline style; the `<img>` itself is hidden but left as is.
+ * Each image is drawn into a `<canvas>` laid over its content box, like a
+ * video's, inside its border and padding, with the same rounded corners,
+ * `object-fit` and `object-position`. The `<img>` stays in the page as it
+ * was, with its `src`, `srcset`, attributes and listeners, so galleries,
+ * lightboxes and screen readers still see it, and it keeps its border,
+ * background and shadow; only its own pixels are moved out of view. The
+ * canvas ignores the pointer, so clicks and hovers reach the `<img>`.
  * New originals stay hidden until their recolored copy is ready to paint.
  * Theme updates redraw once per frame, and images far outside the viewport
  * are redrawn when they scroll near it. `destroy` removes the canvases.
  *
  * Color functions of a CSS `filter` on the image, such as `grayscale(1)`, are
- * applied before recoloring and lifted from the canvas, since they would
- * otherwise wash out the theme. So are filters on ancestors that wrap only
- * recolored images. A color filter on an ancestor that also shows other
- * content can't be lifted, so it's reported as an error, once per image.
+ * applied before recoloring, and the canvas takes on the rest of the filter,
+ * such as `blur()`. Color filters on ancestors that wrap only recolored
+ * images are folded in too, and lifted while the copies show, since they
+ * would otherwise wash out the theme. A color filter on an ancestor that also
+ * shows other content can't be lifted, so it's reported as an error, once
+ * per image. Like a video's canvas, the copy follows the image's size and
+ * place but not a `transform` on the image itself.
  *
  * A theme `contrast` below 1 fades the recolored copies toward what's behind
  * them, as it fades the page's colors, so at 0 they're gone.
+ *
+ * A theme that changes nothing for images, at `images.strength` 0 or with the
+ * source's own ramps, and doesn't fade them, draws no canvases: each image
+ * shows as it is, with `data-huet-recolored="original"`, until an update
+ * brings a theme that changes something. The original keeps showing until
+ * its recolored copy is ready.
  */
 export function mountImages(
   root: ParentNode & Node,
@@ -150,9 +177,14 @@ export function mountImages(
     settings: ImageOptions = recolor,
     version = 0,
     frame: number | undefined,
+    off = isOff(theme, recolor),
     disposed = false;
+  // Check the theme and settings now, so a bad one throws here rather than at the first frame.
+  recolorer(theme, recolor);
   const entries = new Map<HTMLImageElement, Entry>();
   const canvases = new Map<HTMLCanvasElement, HTMLImageElement>();
+  /** Images shown as they are, while the theme changes nothing. */
+  const originals = new Set<HTMLImageElement>();
   const sources = new Map<string, Promise<HTMLImageElement>>();
   const reported = new WeakMap<Element, Set<Element>>();
   const isMedia = (el: Element) =>
@@ -184,72 +216,61 @@ export function mountImages(
     }
     if (!saved)
       entry.saved.set(property, [img.style.getPropertyValue(property), img.style.getPropertyPriority(property)]);
-    img.style.setProperty(property, value, "important");
+    if (img.style.getPropertyValue(property) !== value || img.style.getPropertyPriority(property) !== "important")
+      img.style.setProperty(property, value, "important");
   };
-  const mirror = (img: HTMLImageElement, canvas: HTMLCanvasElement, name: string) => {
-    const value = img.getAttribute(name);
-    if (name === "alt") {
-      // An empty alt marks a decorative image.
-      if (value) canvas.setAttribute("aria-label", value);
-      else canvas.removeAttribute("aria-label");
-      if (value === "") canvas.setAttribute("aria-hidden", "true");
-      else canvas.removeAttribute("aria-hidden");
-    } else if (value === null) canvas.removeAttribute(name);
-    else canvas.setAttribute(name, value);
+  /** Give the canvas the `<img>`'s own fit, opacity and visibility, read without this mount's overrides. */
+  const copyStyle = (img: HTMLImageElement, entry: Entry) => {
+    const { canvas } = entry;
+    if (!canvas) return;
+    const overrides = [...entry.saved.keys()].map((property) => [property, img.style.getPropertyValue(property)]);
+    for (const [property, [value, priority]] of entry.saved)
+      if (value) img.style.setProperty(property, value, priority);
+      else img.style.removeProperty(property);
+    const computed = getComputedStyle(img);
+    for (const property of copied) {
+      // The canvas hides itself while the original shows.
+      if (property === "visibility" && canvas.style.visibility === "hidden" && !showsCanvas(entry)) continue;
+      canvas.style.setProperty(property, computed.getPropertyValue(property));
+    }
+    canvas.style.filter = entry.filter;
+    for (const [property, value] of overrides) img.style.setProperty(property, value, "important");
   };
   const createCanvas = (img: HTMLImageElement, entry: Entry) => {
     const canvas = document.createElement("canvas");
-    canvas.setAttribute("role", "img");
-    for (const name of mirrored) mirror(img, canvas, name);
-    // The page's inline style, without this mount's overrides.
-    canvas.style.cssText = img.style.cssText;
-    for (const [property, [value, priority]] of entry.saved)
-      if (value) canvas.style.setProperty(property, value, priority);
-      else canvas.style.removeProperty(property);
-    if (hoverOriginal) {
-      const enter = () => {
-        entry.hovering = true;
-        present(img, entry);
-      };
-      const leave = () => {
-        entry.hovering = false;
-        present(img, entry);
-      };
-      canvas.addEventListener("pointerenter", enter);
-      img.addEventListener("pointerleave", leave);
-      entry.leave = () => img.removeEventListener("pointerleave", leave);
-    }
+    canvas.setAttribute("data-huet-image", "");
     canvases.set(canvas, img);
-    visibility.observe(canvas);
+    entry.canvas = canvas;
+    entry.layer = overlay(img, [canvas]);
+    copyStyle(img, entry);
     return canvas;
   };
 
-  const showsCanvas = (entry: Entry) => entry.ready && !entry.failed && !entry.hovering;
-  /** Lift the filters folded into the canvas, or put them back. The image's own filter is on the canvas too. */
-  const lift = (img: HTMLImageElement, entry: Entry, on: boolean) => {
-    for (const { el, filter } of entry.filters) {
-      const target = el === img ? entry.canvas : el;
-      if (!target) continue;
-      if (on) liftFilter(target, entry, filter);
-      else dropFilter(target, entry);
-    }
+  const showsCanvas = (entry: Entry) => !!entry.canvas && entry.ready && !entry.failed && !entry.hovering;
+  /** Lift the ancestors' filters folded into the canvas, or put them back. */
+  const lift = (entry: Entry, on: boolean) => {
+    for (const { el, filter } of entry.filters)
+      if (on) liftFilter(el, entry, filter);
+      else dropFilter(el, entry);
   };
   /** Show the canvas, the original, or neither, from the entry's state. */
   const present = (img: HTMLImageElement, entry: Entry) => {
     const { canvas } = entry;
-    const shown = !!canvas && showsCanvas(entry);
-    lift(img, entry, shown);
-    if (shown) {
-      if (img.nextSibling !== canvas) img.after(canvas!);
-      style(img, entry, "display", "none");
-    } else {
-      canvas?.remove();
-      style(img, entry, "display");
+    const shown = showsCanvas(entry);
+    lift(entry, shown);
+    if (canvas) {
+      if (shown) {
+        // The page's visibility, which `copyStyle` gave it.
+        if (canvas.style.visibility === "hidden") copyStyle(img, entry);
+        if (img.nextSibling !== canvas) entry.layer!.place();
+      } else canvas.style.visibility = "hidden";
     }
+    if (shown) style(img, entry, "object-position", away);
+    else style(img, entry, "object-position");
     // Waiting for a recolored copy: keep the space, but don't paint the original.
-    if (entry.ready || entry.failed) style(img, entry, "visibility");
+    if (entry.ready || entry.failed || entry.holding) style(img, entry, "visibility");
     else style(img, entry, "visibility", "hidden");
-    if (entry.failed) img.setAttribute("data-huet-recolored", "original");
+    if (entry.failed || (entry.holding && !entry.ready)) img.setAttribute("data-huet-recolored", "original");
     else if (entry.ready) img.setAttribute("data-huet-recolored", "");
     else img.removeAttribute("data-huet-recolored");
   };
@@ -260,12 +281,11 @@ export function mountImages(
     present(img, entry);
   };
   const restore = (img: HTMLImageElement, entry: Entry) => {
-    entry.leave?.();
-    lift(img, entry, false);
+    for (const [type, listener] of entry.listeners) img.removeEventListener(type, listener);
+    lift(entry, false);
     if (entry.canvas) {
-      entry.canvas.remove();
+      entry.layer!.remove();
       canvases.delete(entry.canvas);
-      visibility.unobserve(entry.canvas);
     }
     visibility.unobserve(img);
     for (const property of [...entry.saved.keys()]) style(img, entry, property);
@@ -275,15 +295,21 @@ export function mountImages(
 
   const draw = (img: HTMLImageElement, entry: Entry) => {
     try {
-      const canvas = (entry.canvas ??= createCanvas(img, entry));
-      const { folded, stuck, key } = filtersOver(img, isMedia);
+      const canvas = entry.canvas ?? createCanvas(img, entry);
+      const { folded, stuck } = filtersOver(img, isMedia);
       reportStuck(reported, img, stuck);
-      lift(img, entry, false);
-      entry.filters = folded;
+      lift(entry, false);
+      // The image's own filter paints over the `<img>`, not the canvas, so it needs no lifting.
+      const own = folded.find(({ el }) => el === img);
+      entry.filters = folded.filter(({ el }) => el !== img);
+      entry.filter = own ? colorFilter(own.filter).rest : pageFilter(img);
+      const key = folded.map(({ filter }) => filter).join(" ");
       recolorImage(entry.image!, target, key ? { ...settings, filter: key } : settings, canvas);
       fadeCanvas(canvas, target.contrast ?? 1);
       entry.drawn = version;
       entry.ready = true;
+      entry.holding = false;
+      copyStyle(img, entry);
       present(img, entry);
     } catch {
       // Unreadable (e.g. cross-origin without CORS) images stay as they are.
@@ -294,8 +320,7 @@ export function mountImages(
   /** Draw stale images near the viewport, or every stale image with `all`. */
   const flush = (all = false) => {
     frame = undefined;
-    for (const [img, entry] of entries)
-      if (stale(entry) && (all || entry.near.img || entry.near.canvas)) draw(img, entry);
+    for (const [img, entry] of entries) if (stale(entry) && (all || entry.near)) draw(img, entry);
   };
   const schedule = () => {
     if (disposed || frame !== undefined) return;
@@ -305,11 +330,9 @@ export function mountImages(
   const visibility = new IntersectionObserver(
     (records) => {
       for (const { target: element, isIntersecting } of records) {
-        const isCanvas = element instanceof HTMLCanvasElement;
-        const img = isCanvas ? canvases.get(element) : (element as HTMLImageElement);
-        const entry = img && entries.get(img);
+        const entry = entries.get(element as HTMLImageElement);
         if (!entry) continue;
-        entry.near[isCanvas ? "canvas" : "img"] = isIntersecting;
+        entry.near = isIntersecting;
         if (isIntersecting && stale(entry)) schedule();
       }
     },
@@ -321,18 +344,29 @@ export function mountImages(
     void promise.finally(() => pending.delete(promise));
   };
 
-  const adopt = (img: HTMLImageElement) => {
+  const adopt = (img: HTMLImageElement, holding: boolean) => {
     const entry: Entry = {
       ready: false,
       drawn: -1,
       failed: false,
       hovering: false,
-      near: { img: false, canvas: false },
+      holding,
+      near: false,
       generation: 0,
       saved: new Map(),
       filters: [],
+      filter: "none",
+      listeners: [],
     };
     entries.set(img, entry);
+    if (hoverOriginal) {
+      const hover = (hovering: boolean) => () => {
+        entry.hovering = hovering;
+        present(img, entry);
+      };
+      entry.listeners.push(["pointerenter", hover(true)], ["pointerleave", hover(false)]);
+      for (const [type, listener] of entry.listeners) img.addEventListener(type, listener);
+    }
     visibility.observe(img);
     start(img, entry);
   };
@@ -340,7 +374,7 @@ export function mountImages(
   const start = (img: HTMLImageElement, entry: Entry) => {
     const current = ++entry.generation;
     entry.image = undefined;
-    entry.ready = entry.failed = entry.hovering = false;
+    entry.ready = entry.failed = false;
     present(img, entry);
     const begin = async () => {
       if (entries.get(img) !== entry || current !== entry.generation) return;
@@ -381,14 +415,23 @@ export function mountImages(
     if (disposed) return;
     const found = new Set<HTMLImageElement>();
     if (root instanceof HTMLImageElement && root.matches(selector)) found.add(root);
-    // A selector that matches by class also matches the canvases, which copy it.
     for (const img of root.querySelectorAll(selector))
       if (img instanceof HTMLImageElement) found.add(img);
+    const held = new Set(originals);
+    for (const img of originals)
+      if (!off || !found.has(img)) {
+        originals.delete(img);
+        img.removeAttribute("data-huet-recolored");
+      }
     for (const [img, entry] of entries)
-      if (!found.has(img)) restore(img, entry);
-      // Moved images take their canvas along, and a removed canvas comes back.
-      else if (showsCanvas(entry) && img.nextSibling !== entry.canvas) present(img, entry);
-    for (const img of found) if (!entries.has(img)) adopt(img);
+      if (off || !found.has(img)) restore(img, entry);
+      // Moved images take their canvas along.
+      else if (entry.canvas && img.nextSibling !== entry.canvas) entry.layer!.place();
+    for (const img of found)
+      if (off) {
+        originals.add(img);
+        img.setAttribute("data-huet-recolored", "original");
+      } else if (!entries.has(img)) adopt(img, held.has(img));
   };
 
   const observer = new MutationObserver((records) => {
@@ -396,10 +439,17 @@ export function mountImages(
       if (type !== "attributes" || !(node instanceof HTMLImageElement)) continue;
       const entry = entries.get(node);
       if (!entry) continue;
-      if (mirrored.includes(attributeName!)) {
-        if (entry.canvas) mirror(node, entry.canvas, attributeName!);
+      if (attributeName === "class") {
+        // The page restyled the image: the canvas follows its fit, and the filters are read again.
+        copyStyle(node, entry);
+        entry.layer?.place();
+        if (entry.image && !entry.failed) {
+          entry.drawn = -1;
+          schedule();
+        }
       } else if (attributeName !== "data-huet-recolor") {
         // The page changed the image itself: recolor its new original.
+        entry.holding = false;
         start(node, entry);
       }
     }
@@ -410,16 +460,20 @@ export function mountImages(
     subtree: true,
     childList: true,
     attributes: true,
-    attributeFilter: ["src", "srcset", "sizes", "data-huet-recolor", ...mirrored],
+    attributeFilter: ["src", "srcset", "sizes", "class", "data-huet-recolor"],
   });
 
   return {
     /** Recolor every image into a new theme, optionally with new options. */
     update(next: Theme, nextOptions?: ImageOptions) {
       if (disposed) throw new Error("Cannot update a destroyed Huet image mount");
+      recolorer(next, nextOptions ?? settings);
       target = next;
       if (nextOptions) settings = nextOptions;
       version++;
+      const wasOff = off;
+      off = isOff(next, settings);
+      if (off !== wasOff) scan();
       schedule();
     },
     /**
@@ -439,6 +493,8 @@ export function mountImages(
       observer.disconnect();
       visibility.disconnect();
       for (const [img, entry] of entries) restore(img, entry);
+      for (const img of originals) img.removeAttribute("data-huet-recolored");
+      originals.clear();
       pending = new Set();
     },
   };

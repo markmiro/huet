@@ -1,5 +1,6 @@
 import { overlay, type Overlay } from "./overlay";
 import { gpuRecolor, lutFor, type ImageOptions } from "./raster";
+import { changesNothing } from "./recolor";
 import type { Theme } from "./theme";
 
 export interface MountVideosOptions extends Omit<ImageOptions, "renderer"> {
@@ -39,6 +40,8 @@ interface Entry {
   poster?: HTMLImageElement;
   /** The poster is loading, and the video is hidden until it's drawn. */
   waiting: boolean;
+  /** The original was showing, as it does while the theme changes nothing, so it stays until the first draw. */
+  holding: boolean;
   /** The source this mount switched the video to, through `readableUrl`. */
   rewritten?: { from: string; to: string };
   /** The original source this mount went back to, after the readable one failed. */
@@ -82,6 +85,11 @@ const sourceOf = (video: HTMLVideoElement) => {
  * CORS headers and a `crossorigin` attribute; `readableUrl` can route it
  * through your own origin instead. A theme `contrast` below 1 doesn't fade
  * videos, since the original is underneath the canvas.
+ *
+ * A theme that changes nothing for images, at `images.strength` 0 or with
+ * the source's own ramps, draws no canvases: each video shows as it is, with
+ * `data-huet-recolored="original"`, until an update brings a theme that
+ * changes something. The original keeps showing until then.
  */
 export function mountVideos(
   root: ParentNode & Node,
@@ -98,8 +106,11 @@ export function mountVideos(
     settings: ImageOptions = recolor,
     version = 0,
     frame: number | undefined,
+    off = changesNothing(theme, recolor),
     disposed = false;
   const entries = new Map<HTMLVideoElement, Entry>();
+  /** Videos shown as they are, while the theme changes nothing. */
+  const originals = new Set<HTMLVideoElement>();
   let pending = new Set<Promise<void>>();
   // The table for the current version, looked up once rather than every frame.
   let lut: { version: number; table: Float32Array } | undefined;
@@ -119,7 +130,7 @@ export function mountVideos(
     entry.canvas.style.visibility = shown ? "" : "hidden";
     if (entry.failed) entry.layer.detach();
     else if (!entry.canvas.isConnected) entry.layer.attach();
-    if (entry.waiting && !entry.failed) {
+    if (entry.waiting && !entry.failed && !entry.holding) {
       entry.saved ??= [video.style.getPropertyValue("visibility"), video.style.getPropertyPriority("visibility")];
       video.style.setProperty("visibility", "hidden", "important");
     } else if (entry.saved) {
@@ -128,7 +139,7 @@ export function mountVideos(
       else video.style.removeProperty("visibility");
       entry.saved = undefined;
     }
-    if (entry.failed) video.setAttribute("data-huet-recolored", "original");
+    if (entry.failed || (entry.holding && !entry.ready)) video.setAttribute("data-huet-recolored", "original");
     else if (entry.ready) video.setAttribute("data-huet-recolored", "");
     else video.removeAttribute("data-huet-recolored");
   };
@@ -179,9 +190,9 @@ export function mountVideos(
       );
     }
     entry.drawn = version;
-    const changed = !entry.ready || entry.waiting;
+    const changed = !entry.ready || entry.waiting || entry.holding;
     entry.ready = true;
-    entry.waiting = false;
+    entry.waiting = entry.holding = false;
     if (changed) present(video, entry);
   };
 
@@ -320,7 +331,7 @@ export function mountVideos(
     loop(video, entry);
   };
 
-  const adopt = (video: HTMLVideoElement) => {
+  const adopt = (video: HTMLVideoElement, holding: boolean) => {
     const canvas = document.createElement("canvas");
     canvas.setAttribute("data-huet-video", "");
     const style = getComputedStyle(video);
@@ -336,6 +347,7 @@ export function mountVideos(
       drawn: -1,
       played: false,
       waiting: false,
+      holding,
       generation: 0,
       reported: new Set(),
       listeners: [],
@@ -404,11 +416,21 @@ export function mountVideos(
     if (root instanceof HTMLVideoElement && root.matches(selector)) found.add(root);
     for (const video of root.querySelectorAll(selector))
       if (video instanceof HTMLVideoElement) found.add(video);
+    const held = new Set(originals);
+    for (const video of originals)
+      if (!off || !found.has(video)) {
+        originals.delete(video);
+        video.removeAttribute("data-huet-recolored");
+      }
     for (const [video, entry] of entries)
-      if (!found.has(video)) restore(video, entry);
+      if (off || !found.has(video)) restore(video, entry);
       // Moved videos take their canvas along.
       else if (!entry.failed && video.nextSibling !== entry.canvas) entry.layer.place();
-    for (const video of found) if (!entries.has(video)) adopt(video);
+    for (const video of found)
+      if (off) {
+        originals.add(video);
+        video.setAttribute("data-huet-recolored", "original");
+      } else if (!entries.has(video)) adopt(video, held.has(video));
   };
 
   const observer = new MutationObserver((records) => {
@@ -440,6 +462,7 @@ export function mountVideos(
     }
     for (const video of changed) {
       const entry = entries.get(video)!;
+      entry.holding = false;
       const src = video.getAttribute("src");
       if (src !== entry.rewritten?.to) entry.rewritten = undefined;
       if (src !== entry.reverted) entry.reverted = undefined;
@@ -462,6 +485,9 @@ export function mountVideos(
       target = next;
       if (nextOptions) settings = nextOptions;
       version++;
+      const wasOff = off;
+      off = changesNothing(next, settings);
+      if (off !== wasOff) scan();
       schedule();
     },
     /**
@@ -483,6 +509,8 @@ export function mountVideos(
       observer.disconnect();
       visibility.disconnect();
       for (const [video, entry] of entries) restore(video, entry);
+      for (const video of originals) video.removeAttribute("data-huet-recolored");
+      originals.clear();
       pending = new Set();
     },
   };
