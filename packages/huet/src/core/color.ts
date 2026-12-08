@@ -63,16 +63,16 @@ export function lightness(hex: string): number {
   barely shows while `#eee` on `#fff` does. APCA models the same flare with
   its soft clamp, which starts at 0.022 of white's luminance (see `apcaY`).
 */
-const screenFlare = 0.022;
+export const defaultFlare = 0.022;
 /**
- * L* (0–1) as seen on a screen: L* of the color's luminance plus
- * `screenFlare`, rescaled so white stays 1. Equal steps of it look about
- * equally far apart on light and dark backgrounds, where plain L* steps fade
- * out near black.
+ * L* (0–1) as seen on a screen: L* of the color's luminance plus `flare` (a
+ * fraction of white's luminance, 2.2% by default), rescaled so white stays 1.
+ * Equal steps of it look about equally far apart on light and dark
+ * backgrounds, where plain L* steps (flare 0) fade out near black.
  */
-export function flaredLightness(hex: string): number {
+export function flaredLightness(hex: string, flare = defaultFlare): number {
   const y = toOklab(hex)[0] ** 3;
-  return lightnessOf(Math.cbrt((y + screenFlare) / (1 + screenFlare)));
+  return lightnessOf(Math.cbrt((y + flare) / (1 + flare)));
 }
 /** APCA's screen luminance, with its soft clamp near black. */
 export function apcaY(hex: string): number {

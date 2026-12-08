@@ -111,6 +111,25 @@ describe("explicit steps", () => {
         }
   });
 
+  it("space steps for the theme's flare: plain L* at 0, bigger steps on black with more", () => {
+    const onBlack = (flare: number | undefined, amount: number) => {
+      const t = at({ ...themes.Base, flare }, 0);
+      return t.step(t.root, amount).hex;
+    };
+    // Unset is the 2.2% default
+    expect(onBlack(undefined, 10)).toBe(onBlack(0.022, 10));
+    for (const amount of [5, 10, 20]) {
+      const steps = [0, 0.022, 0.1].map((flare) => lightness(onBlack(flare, amount)));
+      expect(steps[1], `${amount}`).toBeGreaterThan(steps[0]);
+      expect(steps[2], `${amount}`).toBeGreaterThan(steps[1]);
+    }
+    // At 0, amounts are equal steps of plain L*
+    const t = at({ ...themes.Base, flare: 0 }, 0);
+    const end = lightness(t.step(t.root, 100).hex) - lightness(t.root.hex);
+    for (const amount of [20, 40, 60, 80])
+      expect(Math.abs((lightness(t.step(t.root, amount).hex) - lightness(t.root.hex)) / end - amount / 100)).toBeLessThan(0.01);
+  });
+
   it("space neutral steps evenly in flared L* over the whole available range", () => {
     for (const background of [0, 1]) {
       const t = at(themes.Base, background);

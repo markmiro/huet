@@ -90,6 +90,8 @@ describe("themes", () => {
     expect(() => themeCss({ ...base, colorModel: "cmyk" } as never)).toThrow(/colorModel must be one of/);
     expect(() => themeCss({ ...base, colors: { teal: "#00ffff" } } as never)).toThrow(/colors.teal isn't a hue/);
     expect(() => themeCss({ ...base, contrast: 3 })).toThrow(/contrast must be a number from 0 to 2/);
+    expect(() => themeCss({ ...base, flare: -0.1 })).toThrow(/flare must be a number from 0 to 1/);
+    expect(() => themeCss({ ...base, flare: "2%" } as never)).toThrow(/flare must be a number from 0 to 1/);
     expect(() => themeCss(base, { background: 2 })).toThrow(/background must be a number from 0 \(dark\) to 1/);
   });
 });
