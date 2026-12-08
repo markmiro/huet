@@ -1,0 +1,794 @@
+---
+/*
+  Northwind, a made-up billing product, for judging how brand colors look in
+  a theme. Blue is the primary brand color and purple the second one; red,
+  yellow and green stay status colors. The strip above the site swaps the
+  brand colors and turns the theme's experimental `hueRamp` on and off.
+*/
+import TablerIcon from "../components/TablerIcon.astro";
+import Demo from "../layouts/Demo.astro";
+
+const brandPresets = ["#ff5a1f", "#ffd60a", "#a3e635", "#00c853", "#06b6d4", "#2563eb", "#7c3aed", "#ff2d87"];
+const slots = [
+  { slot: "blue", label: "Brand" },
+  { slot: "purple", label: "Second brand" },
+];
+
+const container = "mx-auto w-full max-w-6xl px-4 sm:px-6";
+const primary =
+  "huet-bg-blue-100 hover:huet-bg-blue-90 inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 font-semibold no-underline";
+const secondary =
+  "huet-border-blue-60 huet-text-blue-100 inline-flex items-center justify-center gap-2 rounded-lg border px-4 py-2.5 font-semibold no-underline";
+const eyebrow = "huet-text-blue-100 text-sm font-semibold";
+const sectionTitle = "mt-2 text-3xl font-bold tracking-tight text-balance sm:text-4xl";
+
+const navLinks = ["Product", "Pricing", "Customers", "Docs"];
+const logos = ["Fernhill", "Aster & Co", "Lumen Labs", "Kettle", "Orbitly", "Saltmarsh"];
+const lineItems = [
+  { name: "Espresso machine service", detail: "2 visits", amount: "$480.00" },
+  { name: "Grinder burr replacement", detail: "Parts and labor", amount: "$260.00" },
+  { name: "Barista training", detail: "Half day, 4 staff", amount: "$500.00" },
+];
+const bandStats = [
+  { value: "11 days", label: "Average time to get paid" },
+  { value: "$2.4B", label: "Invoiced through Northwind last year" },
+  { value: "4,000+", label: "Teams billing every week" },
+  { value: "99.99%", label: "Uptime over the past 12 months" },
+];
+const features = [
+  { icon: "file-invoice", title: "Invoices in a minute", body: "Start from a saved customer and line items, and send a branded invoice with a payment link." },
+  { icon: "repeat", title: "Recurring billing", body: "Bill retainers and subscriptions on any schedule, with prorated changes worked out for you." },
+  { icon: "bell-ringing", title: "Reminders that send themselves", body: "Polite nudges before and after the due date, in your voice, stopped the moment a customer pays." },
+  { icon: "world", title: "40 currencies", body: "Invoice in your customer's currency and get paid out in yours, at the mid-market rate." },
+  { icon: "chart-bar", title: "Cash flow at a glance", body: "See what's owed, what's late and what's coming in, by customer, month or payment method." },
+  { icon: "plug-connected", title: "Syncs with your books", body: "Payments, refunds and fees post to QuickBooks, Xero or NetSuite every 15 minutes." },
+];
+const tiles = [
+  { label: "Outstanding", value: "$48,210", change: "+8.2%", note: "vs last month", tone: "neutral" },
+  { label: "Overdue", value: "$6,940", change: "3 invoices", note: "need follow-up", tone: "red" },
+  { label: "Collected in November", value: "$112,480", change: "+12.4%", note: "vs October", tone: "green" },
+  { label: "Average days to pay", value: "14", change: "−5 days", note: "since reminders", tone: "green" },
+];
+// Thousands of dollars invoiced and collected, December to November
+const months = ["D", "J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N"];
+const invoiced = [62, 58, 71, 66, 80, 74, 88, 79, 92, 86, 98, 104];
+const collected = [55, 54, 60, 63, 71, 70, 77, 75, 84, 83, 90, 112];
+const chartMax = 120;
+const methods = [
+  { name: "Card", share: 54 },
+  { name: "Bank transfer", share: 31 },
+  { name: "Apple Pay", share: 15 },
+];
+const invoices = [
+  { id: "NW-2048", customer: "Harbor & Pine Coffee", initials: "HP", due: "Dec 1", amount: "$1,339.20", status: "pending" },
+  { id: "NW-2047", customer: "Fernhill Architects", initials: "FA", due: "Nov 28", amount: "$8,400.00", status: "paid" },
+  { id: "NW-2046", customer: "Kettle & Co.", initials: "KC", due: "Nov 12", amount: "$2,150.00", status: "overdue" },
+  { id: "NW-2045", customer: "Lumen Labs", initials: "LL", due: "Nov 30", amount: "$12,800.00", status: "paid" },
+  { id: "NW-2044", customer: "Saltmarsh Surf School", initials: "SS", due: "Nov 9", amount: "$640.00", status: "overdue" },
+  { id: "NW-2043", customer: "Orbitly", initials: "OR", due: "Dec 5", amount: "$4,275.00", status: "pending" },
+];
+// Literal classes, so Huet and Tailwind can find them
+const badge = {
+  paid: { label: "Paid", class: "huet-bg-green-10 huet-bg/text-green-100", dot: "huet-bg-green-100" },
+  pending: { label: "Pending", class: "huet-bg-yellow-10 huet-bg/text-yellow-100", dot: "huet-bg-yellow-100" },
+  overdue: { label: "Overdue", class: "huet-bg-red-10 huet-bg/text-red-100", dot: "huet-bg-red-100" },
+} as const;
+const tone = { neutral: "huet-text-60", red: "huet-text-red-100", green: "huet-text-green-100" } as const;
+const tiers = [
+  {
+    name: "Starter",
+    blurb: "For freelancers sending a few invoices a month.",
+    monthly: "$0",
+    yearly: "$0",
+    unit: "free forever",
+    features: ["10 invoices a month", "Card and bank transfer payments", "Automatic reminders", "Email support"],
+    cta: "Start free",
+  },
+  {
+    name: "Growth",
+    blurb: "For small teams that bill every week.",
+    monthly: "$29",
+    yearly: "$24",
+    unit: "per month",
+    features: ["Unlimited invoices", "Recurring billing", "Invoices in 40 currencies", "Accounting sync", "3 team seats"],
+    cta: "Start a 14-day trial",
+    featured: true,
+  },
+  {
+    name: "Scale",
+    blurb: "For finance teams with approvals and audits.",
+    monthly: "$99",
+    yearly: "$79",
+    unit: "per month",
+    features: ["Everything in Growth", "Approval workflows", "Custom payment terms", "Single sign-on and audit log", "A dedicated success manager"],
+    cta: "Talk to sales",
+  },
+];
+const faqs = [
+  {
+    q: "How long does setup take?",
+    a: "Most teams send their first invoice the same day. Import customers from a CSV or connect your accounting software, and Northwind fills in the rest.",
+  },
+  {
+    q: "Can my customers pay without an account?",
+    a: "Yes. Every invoice has a payment link, and customers pay by card, bank transfer or Apple Pay without signing up.",
+  },
+  {
+    q: "Which accounting tools do you sync with?",
+    a: "QuickBooks, Xero, NetSuite and FreeAgent. Payments, refunds and fees sync both ways every 15 minutes.",
+  },
+  {
+    q: "What happens when an invoice is overdue?",
+    a: "Northwind sends reminders on the schedule you set, adds a late fee if you want one, and flags the invoice for follow-up.",
+  },
+];
+const footer = [
+  { title: "Product", links: ["Invoicing", "Recurring billing", "Payments", "Reports"] },
+  { title: "Company", links: ["About", "Customers", "Careers", "Press"] },
+  { title: "Resources", links: ["Docs", "API reference", "Guides", "Status"] },
+  { title: "Legal", links: ["Privacy", "Terms", "Security", "Cookies"] },
+];
+---
+<Demo title="Brand">
+  <!-- Test strip: a testing aid, not part of the Northwind design -->
+  <div
+    data-brand-strip
+    class="huet-bg-5 huet-border-30 flex flex-wrap items-center gap-x-6 gap-y-3 border-b border-dashed px-4 py-3 text-sm sm:px-6"
+  >
+    <span class="huet-bg-20 rounded px-1.5 py-0.5 font-mono text-xs tracking-wide uppercase">Test strip</span>
+    {slots.map(({ slot, label }) => (
+      <div role="group" aria-label={label} class="flex flex-wrap items-center gap-2">
+        <span class="huet-text-60 w-28 sm:w-auto">{label}</span>
+        <div class="flex flex-wrap items-center gap-1.5">
+          {brandPresets.map((color) => (
+            <button
+              type="button"
+              data-slot={slot}
+              data-color={color}
+              aria-pressed="false"
+              aria-label={color}
+              title={color}
+              class="huet-border-20 huet-outline-100 size-7 cursor-pointer rounded-full border p-0.5 outline-offset-1 aria-pressed:outline-2"
+            >
+              <span class="block size-full rounded-full" style={`background-color: ${color}`}></span>
+            </button>
+          ))}
+          <button
+            type="button"
+            data-slot={slot}
+            data-own
+            aria-pressed="false"
+            class="huet-border-20 huet-outline-100 flex h-7 cursor-pointer items-center gap-1.5 rounded-full border py-0.5 pr-2.5 pl-0.5 outline-offset-1 aria-pressed:outline-2"
+          >
+            <span data-own-swatch class="block size-5.5 rounded-full"></span>
+            Theme's own
+          </button>
+          <code data-current={slot} class="huet-text-60 w-16 font-mono text-xs"></code>
+        </div>
+      </div>
+    ))}
+    <label data-huet-forms class="flex items-center gap-2 font-semibold">
+      <input data-punchy type="checkbox" role="switch" />
+      Punchy hues
+    </label>
+  </div>
+
+  <!-- Northwind -->
+  <div class="text-base">
+    <!-- Site nav -->
+    <header class="huet-border-10 border-b">
+      <nav aria-label="Northwind" class={`${container} flex items-center gap-6 py-4`}>
+        <a href="#" class="flex items-center gap-2 text-lg font-bold no-underline">
+          <span class="huet-bg-blue-100 grid size-8 place-items-center rounded-lg">
+            <TablerIcon name="wind" size={20} />
+          </span>
+          Northwind
+        </a>
+        <div class="hidden items-center gap-5 md:flex">
+          {navLinks.map((link, i) => (
+            <a
+              href="#"
+              aria-current={i === 0 ? "page" : undefined}
+              class:list={[
+                "no-underline",
+                i === 0 ? "huet-text-blue-100 font-semibold" : "huet-text-60 hover:huet-text-100",
+              ]}
+            >
+              {link}
+            </a>
+          ))}
+        </div>
+        <div class="ml-auto flex items-center gap-4">
+          <a href="#" class="huet-text-60 hover:huet-text-100 hidden no-underline sm:inline">Sign in</a>
+          <a href="#" data-primary-cta class={`${primary} px-3.5 py-2 text-sm`}>Get started</a>
+        </div>
+      </nav>
+    </header>
+
+    <!-- Hero -->
+    <section class={`${container} grid items-center gap-12 py-14 sm:py-20 lg:grid-cols-[1.1fr_1fr]`}>
+      <div>
+        <a
+          href="#"
+          class="huet-bg-purple-10 huet-bg/text-purple-100 inline-flex items-center gap-2 rounded-full py-1 pr-3 pl-1 text-sm font-semibold no-underline"
+        >
+          <span class="huet-bg-purple-100 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs">
+            <TablerIcon name="sparkles" size={13} />
+            New
+          </span>
+          Usage-based billing is here
+          <TablerIcon name="arrow-right" size={14} />
+        </a>
+        <h1 class="mt-6 text-4xl leading-[1.05] font-bold tracking-tight text-balance sm:text-5xl lg:text-6xl">
+          Send invoices <span class="huet-text-blue-100">in minutes</span>, get paid in days
+        </h1>
+        <p class="huet-text-60 mt-5 max-w-xl text-lg text-pretty">
+          Northwind turns quotes into invoices, chases late payments for you, and keeps your books in step. Built for
+          studios, agencies and small teams that would rather do the work than bill for it.
+        </p>
+        <div class="mt-8 flex flex-wrap gap-3">
+          <a href="#" class={primary}>Start free <TablerIcon name="arrow-right" size={18} /></a>
+          <a href="#" class={secondary}>Book a demo</a>
+        </div>
+        <p class="huet-text-50 mt-4 text-sm">Free for your first 10 invoices each month. No card required.</p>
+      </div>
+
+      <!-- Product preview: an invoice, with a payment arriving -->
+      <div class="relative pb-12">
+        <div class="huet-bg-5 huet-border-10 rounded-2xl border p-5 shadow-xl sm:p-7">
+          <div class="flex items-start justify-between gap-4">
+            <div>
+              <p class="huet-text-50 text-sm">Invoice</p>
+              <p class="text-xl font-bold">NW-2048</p>
+            </div>
+            <span class={`${badge.pending.class} inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold`}>
+              <span class={`${badge.pending.dot} size-1.5 rounded-full`}></span>
+              Due Dec 1
+            </span>
+          </div>
+          <div class="mt-5 grid gap-4 text-sm sm:grid-cols-2">
+            <div>
+              <p class="huet-text-50">Billed to</p>
+              <p class="font-semibold">Harbor & Pine Coffee</p>
+              <p class="huet-text-60">accounts@harborpine.co</p>
+            </div>
+            <div>
+              <p class="huet-text-50">From</p>
+              <p class="font-semibold">Fernhill Repair Co.</p>
+              <p class="huet-text-60">Issued Nov 17, 2026</p>
+            </div>
+          </div>
+          <ul class="huet-border-10 mt-5 border-t text-sm">
+            {lineItems.map((item) => (
+              <li class="huet-border-10 flex items-baseline justify-between gap-4 border-b py-3">
+                <span>
+                  {item.name}
+                  <span class="huet-text-50 block text-xs">{item.detail}</span>
+                </span>
+                <span class="font-medium tabular-nums">{item.amount}</span>
+              </li>
+            ))}
+          </ul>
+          <div class="mt-3 flex justify-between text-sm">
+            <span class="huet-text-60">Tax (8%)</span>
+            <span class="huet-text-60 tabular-nums">$99.20</span>
+          </div>
+          <div class="mt-1 flex items-baseline justify-between">
+            <span class="font-semibold">Total</span>
+            <span class="text-2xl font-bold tabular-nums">$1,339.20</span>
+          </div>
+          <a href="#" class={`${primary} mt-5 w-full`}>Pay $1,339.20</a>
+          <p class="huet-text-50 mt-3 text-center text-xs">Card, bank transfer or Apple Pay</p>
+        </div>
+        <!-- A toast in the page's opposite color, with a status color nested in it -->
+        <div
+          class="huet-bg-100 absolute bottom-0 left-4 flex items-center gap-3 rounded-xl px-4 py-3 text-sm shadow-lg sm:-left-6"
+        >
+          <span class="huet-bg-green-100 grid size-7 place-items-center rounded-full">
+            <TablerIcon name="check" size={16} stroke={3} />
+          </span>
+          <span>
+            <span class="block font-semibold">Payment received</span>
+            <span class="huet-text-60">$8,400.00 from Fernhill Architects</span>
+          </span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Logos -->
+    <section class={`${container} pb-14`}>
+      <p class="huet-text-50 text-center text-sm">Finance teams at 4,000 companies get paid with Northwind</p>
+      <ul class="huet-text-50 mt-5 flex flex-wrap items-center justify-center gap-x-10 gap-y-3 text-xl font-bold tracking-tight">
+        {logos.map((logo) => <li>{logo}</li>)}
+      </ul>
+    </section>
+
+    <!-- Brand band: nested surfaces are solved against the brand color -->
+    <section data-brand-band class="huet-bg-blue-100">
+      <div class={`${container} py-14 sm:py-16`}>
+        <div class="flex flex-wrap items-end justify-between gap-6">
+          <div class="max-w-xl">
+            <h2 class="text-3xl font-bold tracking-tight text-balance sm:text-4xl">Get paid in 11 days, not 40</h2>
+            <p class="huet-text-70 mt-3 text-lg">
+              Teams that move to Northwind cut their average days to pay by more than two thirds in the first quarter.
+            </p>
+          </div>
+          <a href="#" class="huet-bg-100 hover:huet-bg-90 inline-flex items-center gap-2 rounded-lg px-4 py-2.5 font-semibold no-underline">
+            Read customer stories <TablerIcon name="arrow-right" size={18} />
+          </a>
+        </div>
+        <div class="mt-10 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+          {bandStats.map((stat) => (
+            <div class="huet-bg-10 rounded-xl p-4 sm:p-5">
+              <p class="text-2xl font-bold tracking-tight sm:text-3xl">{stat.value}</p>
+              <p class="huet-text-70 mt-1 text-sm">{stat.label}</p>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+
+    <!-- Features -->
+    <section class={`${container} py-20`}>
+      <div class="max-w-2xl">
+        <p class={eyebrow}>Features</p>
+        <h2 class={sectionTitle}>Everything between the quote and the payout</h2>
+        <p class="huet-text-60 mt-4 text-lg">
+          One place for invoices, reminders and payments, so nothing owed to you slips through.
+        </p>
+      </div>
+      <div class="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {features.map((feature) => (
+          <div class="huet-border-10 rounded-2xl border p-6">
+            <span class="huet-bg-blue-10 huet-bg/text-blue-100 grid size-11 place-items-center rounded-xl">
+              <TablerIcon name={feature.icon} size={22} />
+            </span>
+            <h3 class="mt-5 text-lg font-semibold">{feature.title}</h3>
+            <p class="huet-text-60 mt-2">{feature.body}</p>
+          </div>
+        ))}
+      </div>
+    </section>
+
+    <!-- Product slice -->
+    <section class="pb-20">
+      <div class={container}>
+        <div class="max-w-2xl">
+          <p class={eyebrow}>Dashboard</p>
+          <h2 class={sectionTitle}>Everything owed to you, on one screen</h2>
+          <p class="huet-text-60 mt-4 text-lg">
+            Open Northwind in the morning and know who has paid, who is late and how the month is shaping up.
+          </p>
+        </div>
+
+        <div class="huet-border-10 mt-12 overflow-hidden rounded-2xl border shadow-xl">
+          <!-- App bar -->
+          <div class="huet-bg-5 huet-border-10 flex flex-wrap items-center gap-x-6 gap-y-3 border-b px-4 py-3 sm:px-6">
+            <div class="flex items-center gap-2 font-semibold">
+              <span class="huet-bg-blue-100 grid size-6 place-items-center rounded-md">
+                <TablerIcon name="wind" size={14} />
+              </span>
+              Fernhill Repair Co.
+            </div>
+            <div role="tablist" aria-label="Dashboard" class="flex gap-4 text-sm">
+              {["Overview", "Invoices", "Customers", "Reports"].map((tab, i) => (
+                <span
+                  role="tab"
+                  aria-selected={i === 0 ? "true" : "false"}
+                  class:list={[
+                    "border-b-2 py-1",
+                    i === 0 ? "huet-text-blue-100 huet-border-blue-100 font-semibold" : "huet-text-60 border-transparent",
+                    i > 1 && "hidden sm:inline",
+                  ]}
+                >
+                  {tab}
+                </span>
+              ))}
+            </div>
+            <a href="#" class={`${primary} ml-auto px-3 py-1.5 text-sm`}>New invoice</a>
+          </div>
+
+          <div class="grid gap-4 p-4 sm:p-6">
+            <!-- Stat tiles -->
+            <div class="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+              {tiles.map((tile) => (
+                <div class="huet-bg-5 rounded-xl p-4">
+                  <p class="huet-text-60 text-sm">{tile.label}</p>
+                  <p class="mt-1 text-2xl font-bold tracking-tight tabular-nums">{tile.value}</p>
+                  <p class="mt-1 flex flex-wrap items-center gap-x-1 text-xs">
+                    <span class={`${tone[tile.tone as keyof typeof tone]} inline-flex items-center gap-1 font-semibold`}>
+                      {tile.tone === "green" && <TablerIcon name="trending-up" size={14} />}
+                      {tile.change}
+                    </span>
+                    <span class="huet-text-50">{tile.note}</span>
+                  </p>
+                </div>
+              ))}
+            </div>
+
+            <div class="grid gap-4 lg:grid-cols-[2fr_1fr]">
+              <!-- Chart: brand and second-brand series, drawn as fills -->
+              <div class="huet-bg-5 flex flex-col rounded-xl p-4 sm:p-5">
+                <div class="flex flex-wrap items-baseline justify-between gap-2">
+                  <h3 class="font-semibold">Invoiced and collected</h3>
+                  <div class="huet-text-60 flex gap-4 text-xs">
+                    <span class="flex items-center gap-1.5"><span class="huet-bg-blue-100 size-2.5 rounded-sm"></span>Invoiced</span>
+                    <span class="flex items-center gap-1.5"><span class="huet-bg-purple-100 size-2.5 rounded-sm"></span>Collected</span>
+                  </div>
+                </div>
+                <div class="mt-5 flex min-h-48 flex-1 gap-2">
+                  <div class="huet-text-50 flex flex-col justify-between pb-5 text-right text-[11px] tabular-nums">
+                    <span>$120k</span><span>$80k</span><span>$40k</span><span>$0</span>
+                  </div>
+                  <div class="relative flex-1">
+                    <div class="absolute inset-x-0 top-0 bottom-5 flex flex-col justify-between" aria-hidden="true">
+                      <span class="huet-border-10 border-t"></span>
+                      <span class="huet-border-10 border-t"></span>
+                      <span class="huet-border-10 border-t"></span>
+                      <span class="huet-border-20 border-t"></span>
+                    </div>
+                    <div class="absolute inset-0 flex gap-1 sm:gap-2" role="img" aria-label="Invoiced and collected by month, rising from $62k invoiced in December to $104k in November">
+                      {months.map((month, i) => (
+                        <div class="flex flex-1 flex-col items-center">
+                          <div class="flex w-full flex-1 items-end justify-center gap-0.5">
+                            <span class="huet-bg-blue-100 w-1/2 max-w-3 rounded-t-sm" style={`height: ${(invoiced[i] / chartMax) * 100}%`}></span>
+                            <span class="huet-bg-purple-100 w-1/2 max-w-3 rounded-t-sm" style={`height: ${(collected[i] / chartMax) * 100}%`}></span>
+                          </div>
+                          <span class="huet-text-50 h-5 pt-1 text-[11px]">{month}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Goal meter and payment methods -->
+              <div class="huet-bg-5 flex flex-col rounded-xl p-4 sm:p-5">
+                <h3 class="font-semibold">Q4 collection goal</h3>
+                <p class="mt-3 text-2xl font-bold tracking-tight tabular-nums">
+                  $312,400 <span class="huet-text-50 text-base font-normal">of $460,000</span>
+                </p>
+                <div class="huet-bg-10 mt-3 h-2.5 overflow-hidden rounded-full" role="meter" aria-valuenow="68" aria-valuemin="0" aria-valuemax="100" aria-label="Q4 collection goal">
+                  <div class="huet-bg-blue-100 h-full rounded-full" style="width: 68%"></div>
+                </div>
+                <p class="huet-text-60 mt-2 text-sm">68% with 6 weeks to go</p>
+                <h4 class="huet-text-60 mt-6 text-xs font-semibold tracking-wide uppercase">Collected by method</h4>
+                <ul class="mt-3 grid gap-3 text-sm">
+                  {methods.map((method) => (
+                    <li>
+                      <div class="flex justify-between">
+                        <span>{method.name}</span>
+                        <span class="huet-text-60 tabular-nums">{method.share}%</span>
+                      </div>
+                      <div class="huet-bg-10 mt-1.5 h-1.5 overflow-hidden rounded-full">
+                        <div class="huet-bg-purple-100 h-full rounded-full" style={`width: ${method.share}%`}></div>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+
+            <!-- Invoices table -->
+            <div class="huet-bg-5 overflow-hidden rounded-xl">
+              <div class="flex items-center justify-between px-4 pt-4 sm:px-5">
+                <h3 class="font-semibold">Recent invoices</h3>
+                <a href="#" class="huet-text-blue-100 text-sm font-semibold no-underline hover:underline">View all</a>
+              </div>
+              <div class="overflow-x-auto">
+                <table class="mt-2 w-full text-left text-sm">
+                  <thead class="huet-text-50 text-xs">
+                    <tr>
+                      <th class="py-2 pr-2 pl-4 font-medium sm:px-5">Customer</th>
+                      <th class="hidden px-4 py-2 font-medium sm:table-cell">Invoice</th>
+                      <th class="hidden px-4 py-2 font-medium md:table-cell">Due</th>
+                      <th class="px-2 py-2 text-right font-medium sm:px-4">Amount</th>
+                      <th class="py-2 pr-4 pl-2 font-medium sm:px-5">Status</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {invoices.map((invoice) => {
+                      const status = badge[invoice.status as keyof typeof badge];
+                      return (
+                        <tr class="huet-border-10 border-t">
+                          <td class="py-3 pr-2 pl-4 sm:px-5">
+                            <span class="flex items-center gap-3">
+                              <span class="huet-bg-10 hidden size-8 shrink-0 place-items-center rounded-full text-xs font-semibold sm:grid">
+                                {invoice.initials}
+                              </span>
+                              <span class="font-medium">{invoice.customer}</span>
+                            </span>
+                          </td>
+                          <td class="huet-text-60 hidden px-4 py-3 font-mono text-xs sm:table-cell">{invoice.id}</td>
+                          <td class="huet-text-60 hidden px-4 py-3 md:table-cell">{invoice.due}</td>
+                          <td class="px-2 py-3 text-right font-medium whitespace-nowrap tabular-nums sm:px-4">{invoice.amount}</td>
+                          <td class="py-3 pr-4 pl-2 sm:px-5">
+                            <span class={`${status.class} inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold`}>
+                              <span class={`${status.dot} size-1.5 rounded-full`}></span>
+                              {status.label}
+                            </span>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Pricing -->
+    <section class={`${container} py-20`}>
+      <div class="mx-auto max-w-2xl text-center">
+        <p class={eyebrow}>Pricing</p>
+        <h2 class={sectionTitle}>Pay for the invoices you send, not the seats you fill</h2>
+        <div data-billing class="huet-border-20 mt-8 inline-flex items-center gap-1 rounded-full border p-1 text-sm">
+          <button type="button" data-period="monthly" aria-pressed="true" class="aria-pressed:huet-bg-10 cursor-pointer rounded-full px-4 py-1.5 aria-pressed:font-semibold">
+            Monthly
+          </button>
+          <button type="button" data-period="yearly" aria-pressed="false" class="aria-pressed:huet-bg-10 flex cursor-pointer items-center gap-2 rounded-full py-1.5 pr-1.5 pl-4 aria-pressed:font-semibold">
+            Yearly
+            <span class="huet-bg-green-10 huet-bg/text-green-100 rounded-full px-2 py-0.5 text-xs font-semibold">Save 20%</span>
+          </button>
+        </div>
+      </div>
+      <div class="mt-12 grid items-start gap-6 lg:grid-cols-3">
+        {tiers.map((tier) => (
+          <div
+            data-tier={tier.name}
+            class:list={[
+              "relative flex flex-col rounded-2xl p-7",
+              tier.featured ? "huet-bg-blue-100 shadow-xl lg:-my-4 lg:py-11" : "huet-border-10 border",
+            ]}
+          >
+            {tier.featured && (
+              <span class="huet-bg-purple-100 absolute -top-3 left-7 rounded-full px-3 py-1 text-xs font-semibold">
+                Most popular
+              </span>
+            )}
+            <h3 class="text-lg font-semibold">{tier.name}</h3>
+            <p class:list={["mt-1 text-sm", tier.featured ? "huet-text-70" : "huet-text-60"]}>{tier.blurb}</p>
+            <p class="mt-6 flex items-baseline gap-2">
+              <span class="text-5xl font-bold tracking-tight tabular-nums" data-monthly={tier.monthly} data-yearly={tier.yearly}>{tier.monthly}</span>
+              <span class:list={["text-sm", tier.featured ? "huet-text-70" : "huet-text-60"]}>{tier.unit}</span>
+            </p>
+            <a
+              href="#"
+              class:list={[
+                "mt-6 inline-flex items-center justify-center rounded-lg px-4 py-2.5 font-semibold no-underline",
+                tier.featured ? "huet-bg-100 hover:huet-bg-90" : "huet-border-30 hover:huet-bg-5 border",
+              ]}
+            >
+              {tier.cta}
+            </a>
+            <ul class="mt-7 grid gap-3 text-sm">
+              {tier.features.map((feature) => (
+                <li class="flex gap-3">
+                  <span class:list={["mt-0.5", !tier.featured && "huet-text-blue-100"]}>
+                    <TablerIcon name="check" size={16} stroke={2.5} />
+                  </span>
+                  {feature}
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </div>
+      <p class="huet-text-50 mt-10 text-center text-sm">
+        Card payments 2.9% + 30¢. Bank transfers 0.8%, capped at $5. No setup or monthly minimums.
+      </p>
+    </section>
+
+    <!-- Testimonial -->
+    <section class={`${container} pb-20`}>
+      <figure class="huet-bg-5 grid gap-10 rounded-3xl p-8 sm:p-12 lg:grid-cols-[2fr_1fr] lg:items-center">
+        <div>
+          <span class="huet-text-blue-100" aria-hidden="true"><TablerIcon name="quote" size={36} /></span>
+          <blockquote class="mt-4 text-2xl leading-snug font-medium tracking-tight text-balance sm:text-3xl">
+            We used to spend Friday afternoons chasing payments. Now reminders go out on their own, and our average
+            days to pay dropped from 38 to 12.
+          </blockquote>
+          <figcaption class="mt-8 flex items-center gap-4">
+            <span class="huet-bg-purple-100 grid size-12 place-items-center rounded-full font-semibold">PR</span>
+            <span>
+              <span class="block font-semibold">Priya Raman</span>
+              <span class="huet-text-60">Finance lead, Fernhill Architects</span>
+            </span>
+          </figcaption>
+        </div>
+        <dl class="huet-border-10 grid grid-cols-2 gap-6 border-t pt-8 lg:grid-cols-1 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-10">
+          <div>
+            <dt class="huet-text-60 text-sm">Days to pay</dt>
+            <dd class="text-3xl font-bold tracking-tight">38 → 12</dd>
+          </div>
+          <div>
+            <dt class="huet-text-60 text-sm">Hours saved a month</dt>
+            <dd class="text-3xl font-bold tracking-tight">16</dd>
+          </div>
+        </dl>
+      </figure>
+    </section>
+
+    <!-- FAQ -->
+    <section class={`${container} grid gap-10 pb-20 lg:grid-cols-[1fr_2fr]`}>
+      <div>
+        <p class={eyebrow}>Questions</p>
+        <h2 class={sectionTitle}>Frequently asked</h2>
+        <p class="huet-text-60 mt-4">
+          Can't find what you need? <a href="#" class="huet-text-blue-100 font-semibold">Talk to our team</a>.
+        </p>
+      </div>
+      <div class="huet-border-10 border-t">
+        {faqs.map((faq, i) => (
+          <details class="group huet-border-10 border-b" open={i === 0}>
+            <summary class="flex cursor-pointer list-none items-center justify-between gap-4 py-5 text-lg font-semibold [&::-webkit-details-marker]:hidden">
+              {faq.q}
+              <span class="huet-text-50 transition-transform group-open:rotate-180">
+                <TablerIcon name="chevron-down" size={20} />
+              </span>
+            </summary>
+            <p class="huet-text-60 -mt-1 max-w-2xl pb-5">{faq.a}</p>
+          </details>
+        ))}
+      </div>
+    </section>
+
+    <!-- Closing band, in the second brand color -->
+    <section class={`${container} pb-20`}>
+      <div data-closing-band class="huet-bg-purple-100 rounded-3xl px-6 py-14 text-center sm:px-12">
+        <h2 class="mx-auto max-w-2xl text-3xl font-bold tracking-tight text-balance sm:text-4xl">Send your first invoice today</h2>
+        <p class="huet-text-70 mx-auto mt-4 max-w-xl text-lg">
+          Setup takes about ten minutes. Bring your customers, your logo and your payment terms.
+        </p>
+        <div class="mt-8 flex flex-wrap justify-center gap-3">
+          <a href="#" class="huet-bg-100 hover:huet-bg-90 inline-flex items-center gap-2 rounded-lg px-5 py-3 font-semibold no-underline">
+            Get started <TablerIcon name="arrow-right" size={18} />
+          </a>
+          <a href="#" class="huet-border-60 inline-flex items-center rounded-lg border px-5 py-3 font-semibold no-underline">
+            Book a demo
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="huet-border-10 border-t">
+      <div class={`${container} grid gap-10 py-14 sm:grid-cols-2 lg:grid-cols-[1.5fr_repeat(4,1fr)]`}>
+        <div>
+          <a href="#" class="flex items-center gap-2 text-lg font-bold no-underline">
+            <span class="huet-bg-blue-100 grid size-8 place-items-center rounded-lg">
+              <TablerIcon name="wind" size={20} />
+            </span>
+            Northwind
+          </a>
+          <p class="huet-text-60 mt-3 max-w-xs text-sm">Invoicing and payments for small teams.</p>
+        </div>
+        {footer.map((column) => (
+          <div>
+            <h3 class="text-sm font-semibold">{column.title}</h3>
+            <ul class="mt-3 grid gap-2 text-sm">
+              {column.links.map((link) => (
+                <li><a href="#" class="huet-text-60 hover:huet-text-100 no-underline">{link}</a></li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </div>
+      <div class="huet-border-10 border-t">
+        <div class={`${container} huet-text-50 flex flex-wrap items-center justify-between gap-3 py-6 text-sm`}>
+          <span>© 2026 Northwind Billing, Inc.</span>
+          <a href="#" class="flex items-center gap-2 no-underline">
+            <span class="huet-bg-green-100 size-2 rounded-full"></span>
+            All systems normal
+          </a>
+        </div>
+      </div>
+    </footer>
+  </div>
+</Demo>
+
+<script>
+  import { themes as presets, type Theme } from "huet";
+  import { getDemoTheme, setDemoTheme, subscribeTheme } from "../components/themeStore";
+
+  type Slot = "blue" | "purple";
+  const slots: Slot[] = ["blue", "purple"];
+  const fallback = presets.Base.colors;
+  const presetColors = new Set(
+    [...document.querySelectorAll<HTMLElement>("[data-color]")].map((button) => button.dataset.color!.toLowerCase()),
+  );
+  const colorOf = (theme: Theme, slot: Slot) => (theme.colors?.[slot] ?? fallback[slot]).toLowerCase();
+
+  /** The theme without what this page changes, to find the listed theme it came from. */
+  const identity = (theme: Theme) => {
+    const { hueRamp: _, colors, ...rest } = theme;
+    const { blue: _b, purple: _p, ...others } = colors ?? {};
+    return JSON.stringify({ ...rest, colors: others });
+  };
+  const listed = (theme: Theme) => {
+    const key = identity(theme);
+    return Object.values(getDemoTheme().themes).find((candidate) => identity(candidate) === key);
+  };
+
+  // The last color seen in each slot that isn't one of the presets, for themes that aren't listed
+  const ownKey = "huet-demo:brand:own";
+  let remembered: Partial<Record<Slot, string>> = {};
+  try {
+    remembered = JSON.parse(localStorage.getItem(ownKey) ?? "{}");
+  } catch {
+    // Storage may be unavailable
+  }
+  const remember = (theme: Theme) => {
+    for (const slot of slots) if (!presetColors.has(colorOf(theme, slot))) remembered[slot] = colorOf(theme, slot);
+    try {
+      localStorage.setItem(ownKey, JSON.stringify(remembered));
+    } catch {
+      // Storage may be unavailable
+    }
+  };
+  /** The color the theme itself gives a slot, before this page changed it. */
+  const ownColor = (theme: Theme, slot: Slot) => {
+    const source = listed(theme);
+    if (source) return colorOf(source, slot);
+    return remembered[slot] ?? colorOf(theme, slot);
+  };
+
+  const strip = document.querySelector<HTMLElement>("[data-brand-strip]")!;
+  const punchy = strip.querySelector<HTMLInputElement>("[data-punchy]")!;
+
+  const render = (theme: Theme) => {
+    remember(theme);
+    for (const slot of slots) {
+      const current = colorOf(theme, slot), own = ownColor(theme, slot);
+      for (const button of strip.querySelectorAll<HTMLButtonElement>(`[data-slot="${slot}"]`)) {
+        const color = "own" in button.dataset ? own : button.dataset.color!.toLowerCase();
+        button.setAttribute("aria-pressed", String(color === current));
+        if ("own" in button.dataset) {
+          button.querySelector<HTMLElement>("[data-own-swatch]")!.style.backgroundColor = own;
+          button.title = `The theme's own color, ${own}`;
+        }
+      }
+      strip.querySelector(`[data-current="${slot}"]`)!.textContent = current;
+    }
+    punchy.checked = theme.hueRamp !== undefined;
+  };
+  subscribeTheme(({ theme }) => render(theme));
+
+  const withColor = (theme: Theme, slot: Slot, color: string | undefined): Theme => {
+    const colors = { ...theme.colors };
+    if (color === undefined) delete colors[slot];
+    else colors[slot] = color;
+    return { ...theme, colors };
+  };
+  strip.addEventListener("click", (event) => {
+    const button = (event.target as HTMLElement).closest<HTMLButtonElement>("button[data-slot]");
+    if (!button) return;
+    const slot = button.dataset.slot as Slot;
+    const { theme } = getDemoTheme();
+    if ("own" in button.dataset) {
+      // Back to exactly what the listed theme says, so it's recognized by name again
+      const source = listed(theme);
+      const color = source ? source.colors?.[slot] : (remembered[slot] ?? fallback[slot]);
+      setDemoTheme({ theme: withColor(theme, slot, color) });
+    } else {
+      setDemoTheme({ theme: withColor(theme, slot, button.dataset.color!) });
+    }
+  });
+  punchy.addEventListener("change", () => {
+    const { hueRamp: _, ...rest } = getDemoTheme().theme;
+    setDemoTheme({ theme: punchy.checked ? { ...rest, hueRamp: {} } : rest });
+  });
+
+  // Monthly or yearly prices
+  const billing = document.querySelector<HTMLElement>("[data-billing]")!;
+  for (const button of billing.querySelectorAll<HTMLButtonElement>("[data-period]"))
+    button.addEventListener("click", () => {
+      const period = button.dataset.period as "monthly" | "yearly";
+      for (const other of billing.querySelectorAll("[data-period]"))
+        other.setAttribute("aria-pressed", String(other === button));
+      for (const price of document.querySelectorAll<HTMLElement>("[data-monthly]")) price.textContent = price.dataset[period]!;
+    });
+</script>

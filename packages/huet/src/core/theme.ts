@@ -1,5 +1,6 @@
 import chroma from "chroma-js";
 import { stepper, type Surface } from "./steps";
+import { hueSolver, type HueRampSettings } from "./hueRamp";
 import {
   apcaBackground,
   apcaY,
@@ -57,6 +58,12 @@ export interface Theme {
    */
   signalLightness?: { onLight: number; onDark: number };
   /**
+   * Experimental. When set, each hue keeps its own color as a fill, and its
+   * text and borders start from that fill, in place of `signalLightness`. See
+   * `HueRampSettings`. `{}` turns it on with the defaults.
+   */
+  hueRamp?: HueRampSettings;
+  /**
    * How images take on the theme. `strength` 0 keeps the originals and 1 (the
    * default) fully adopts the theme. `tint` (0–1, default 1) is how much a
    * tinted neutral ramp also tints saturated colors.
@@ -72,7 +79,7 @@ export interface RecolorSettings {
   tint?: number;
 }
 
-const themeKeys: readonly string[] = ["neutral", "colorModel", "colors", "contrast", "signalLightness", "images", "svgs"];
+const themeKeys: readonly string[] = ["neutral", "colorModel", "colors", "contrast", "signalLightness", "hueRamp", "images", "svgs"];
 const legacyKeys = ["pallet", "ramps", "bgRamp", "bgRampValue", "contrastMultiplier"];
 const isColor = (value: unknown) => typeof value === "string" && chroma.valid(value);
 
@@ -123,6 +130,16 @@ export function checkTheme(value: unknown): asserts value is Theme {
       || !fraction(signalLightness.onLight) || !fraction(signalLightness.onDark))
       fail(`signalLightness must be { onLight, onDark }, each from 0 to 1, got ${JSON.stringify(signalLightness)}`);
   }
+  const { hueRamp } = theme as { hueRamp?: Record<string, unknown> | null };
+  if (hueRamp !== undefined) {
+    const between = (value: unknown, min: number, max: number) =>
+      value === undefined || (typeof value === "number" && value >= min && value <= max);
+    if (typeof hueRamp !== "object" || hueRamp === null || Array.isArray(hueRamp)
+      || Object.keys(hueRamp).some((key) => !["standOff", "textContrast", "withinNeutral"].includes(key))
+      || !between(hueRamp.standOff, 0, 45) || !between(hueRamp.textContrast, 30, 90)
+      || (hueRamp.withinNeutral !== undefined && typeof hueRamp.withinNeutral !== "boolean"))
+      fail(`hueRamp must be { standOff, textContrast, withinNeutral }: an Lc from 0 to 45, an Lc from 30 to 90 and a boolean, got ${JSON.stringify(hueRamp)}`);
+  }
   for (const field of ["images", "svgs"]) {
     const settings = theme[field] as Record<string, unknown> | null | undefined;
     if (settings === undefined) continue;
@@ -157,6 +174,7 @@ export function resolveTheme(theme: Theme, { background = 1 }: BackgroundOptions
     colors: theme.colors,
     contrast: theme.contrast,
     signalLightness: theme.signalLightness,
+    hueRamp: theme.hueRamp,
     background,
   });
 }
@@ -166,6 +184,8 @@ export interface ThemeOptions {
   contrast?: number;
   /** Where explicit hue classes aim. See `Theme`. */
   signalLightness?: { onLight: number; onDark: number };
+  /** Experimental: place hues on a ramp through each hue's own color. See `Theme`. */
+  hueRamp?: HueRampSettings;
   /** Ramp endpoints. These also bound neutral foreground colors. */
   dark?: string;
   light?: string;
@@ -350,7 +370,7 @@ export function createTheme(options: ThemeOptions = {}) {
   // The configurator resolves one theme on many backgrounds, and a page, its
   // images and the configurator each resolve the theme being edited, so they
   // all share one solver and its caches.
-  const key = JSON.stringify([colorModel, custom, stops, colors, options.contrast, options.signalLightness]);
+  const key = JSON.stringify([colorModel, custom, stops, colors, options.contrast, options.signalLightness, options.hueRamp]);
   let solver = solvers.get(key);
   if (solver) solvers.delete(key);
   else {
@@ -381,8 +401,10 @@ function createSolver(
   // Everything about the neutral ramp follows from these
   const neutralKey = `${colorModel}:${custom}:${stops}`;
   const { ramp } = shared(`ramp:${neutralKey}`, () => neutralOf);
+  // With `hueRamp`, each hue's fill and ink come from a ramp through its own color.
+  const placed = options.hueRamp && hueSolver(colors, dark, light, options.hueRamp);
   const hueKeys = Object.fromEntries(
-    hues.map((hue) => [hue, `${neutralKey}:${colors[hue]}`]),
+    hues.map((hue) => [hue, `${neutralKey}:${colors[hue]}:${placed ? JSON.stringify(options.hueRamp) : ""}`]),
   ) as Record<Hue, string>;
   const neutralLab = shared(`neutral:${neutralKey}`, () =>
     Array.from({ length: 257 }, (_, i) => toOklab(ramp(i / 256))),
@@ -545,7 +567,7 @@ function createSolver(
           shared(
             `${hueKeys[hue]}|${bg}`,
             // As `semanticCandidates`, without a list of them for every hue on every surface
-            () => select(bg, ramps[hue], roles.muted * budget, (side ??= sideOf(bg))),
+            () => placed ? placed.ink(hue, bg) : select(bg, ramps[hue], roles.muted * budget, (side ??= sideOf(bg))),
             roleTokens,
             4096,
           ),
@@ -602,6 +624,7 @@ function createSolver(
     let color: string;
     if (typeof amount === "string") {
       if (!hues.includes(amount)) throw new TypeError(`Unknown hue: ${amount}`);
+      if (placed) return remember(placed.fill(amount, parent));
       // Require readable text on a colored fill before optimizing its contrast
       // against the parent. Some branded ramps have an unreadable middle band.
       const directional = semanticCandidates(parent, amount);
@@ -630,9 +653,12 @@ function createSolver(
         }
       }
     }
-    if (surfaceCache.size >= 512) surfaceCache.clear();
-    surfaceCache.set(key, color);
-    return color;
+    return remember(color);
+    function remember(color: string) {
+      if (surfaceCache.size >= 512) surfaceCache.clear();
+      surfaceCache.set(key, color);
+      return color;
+    }
   };
   const neutralRamp: Readonly<Required<NeutralRamp>> = Object.freeze({ colors: stops, colorModel });
   // Explicit amounts. Plain OKLab ramps keep the original solver's CIELAB ramp.
@@ -642,6 +668,7 @@ function createSolver(
     colors,
     contrast: options.contrast,
     signalLightness: options.signalLightness,
+    hueRamp: options.hueRamp,
   });
   /**
    * Role colors on `bg` (beside `parent`), as shown. They're chosen for
