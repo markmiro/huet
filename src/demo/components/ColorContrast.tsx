@@ -4,6 +4,7 @@ import { amounts } from "huet";
 import usePersistentState, {
   asOneOf,
 } from "../../../packages/huet-react/src/private/persistentState";
+import StepTuner from "./StepTuner";
 import { themeName, useDemoTheme } from "./themeStore";
 
 /*
@@ -76,6 +77,7 @@ export default function ColorContrast() {
           <RampPicker labelledBy={`${id}-ramp`} rampKey={base} onRampKeyChange={setBase} />
         </div>
       </div>
+      <StepTuner />
       <Matrix base={base} {...stepSizes[stepKey]} />
       <NamedColors />
       <FormExample base={base} />
