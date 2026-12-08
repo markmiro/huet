@@ -21,6 +21,8 @@ const usualColorModel: ColorModel = "lab";
 const defaultSignalLightness = { onLight: 0.49, onDark: 0.49 };
 /** Changes some of the theme's fields. It's the same function from one edit to the next. */
 type Edit = (changes: Partial<Theme>) => void;
+// The library's default screen flare (APCA's)
+const defaultFlare = 0.022;
 
 function Section({
   title,
@@ -48,16 +50,21 @@ function PercentSetting({
   value,
   onChange,
   max = 1,
+  step = 1,
   allowOverMax,
 }: {
   label: string;
   value: number;
   onChange: (value: number) => void;
   max?: number;
+  /** The slider's and field's step, in percent */
+  step?: number;
   /** Lets typed values go over `max`, shown in red */
   allowOverMax?: boolean;
 }) {
   const isOver = value > max + 1e-9;
+  // In percent, to the step, without float noise such as 2.2000000000000006
+  const percent = Math.round((value * 100) / step) * step;
   return (
     <div className="hc:flex hc:flex-col hc:gap-[.25em]">
       <span className={cx(isOver && "huet-text-red-100")}>{label}</span>
@@ -66,7 +73,8 @@ function PercentSetting({
           label={label}
           min={0}
           max={max * 100}
-          value={Math.min(value, max) * 100}
+          step={step}
+          value={Math.min(percent, max * 100)}
           onValueChange={(percent) => onChange(percent / 100)}
           invalid={isOver}
         />
@@ -74,8 +82,9 @@ function PercentSetting({
           label={label}
           min={0}
           max={max * 100}
+          step={step}
           suffix="%"
-          value={Math.round(value * 100)}
+          value={Number(percent.toFixed(2))}
           onValueChange={(percent) => onChange(Math.max(0, percent) / 100)}
           allowOutOfRange={allowOverMax}
           invalid={isOver}
@@ -86,16 +95,18 @@ function PercentSetting({
 }
 
 /**
- * How the neutral ramp blends, and the theme's contrast. Both are easy to get
- * wrong, so they're tucked away, with a dot when either isn't the default.
- * Contrast goes up to 100% here; a theme already above that shows in red.
+ * How the neutral ramp blends, the theme's contrast and its screen flare. All
+ * are easy to get wrong, so they're tucked away, with a dot when any isn't the
+ * default. Contrast goes up to 100% here; a theme already above that shows in
+ * red. Flare's slider stops at 10%, which is already a dim, washed-out screen.
  */
 const BaseColorSettings = memo(function BaseColorSettings({
   colorModel = "oklab",
   contrast = 1,
+  flare = defaultFlare,
   edit,
-}: Pick<Theme, "colorModel" | "contrast"> & { edit: Edit }) {
-  const changed = Number(colorModel !== usualColorModel) + Number(contrast !== 1);
+}: Pick<Theme, "colorModel" | "contrast" | "flare"> & { edit: Edit }) {
+  const changed = Number(colorModel !== usualColorModel) + Number(contrast !== 1) + Number(flare !== defaultFlare);
   return (
     <SettingsPopover label="Blending and contrast" title="Blending and contrast" changed={changed}>
       <div className="hc:flex hc:flex-col hc:gap-[.25em]">
@@ -119,8 +130,20 @@ const BaseColorSettings = memo(function BaseColorSettings({
           Above 100%, contrast amounts reach full strength sooner, which can look harsh.
         </p>
       )}
+      <PercentSetting
+        label="Screen flare"
+        value={flare}
+        max={0.1}
+        step={0.1}
+        onChange={(next) => edit({ flare: Math.abs(next - defaultFlare) < 1e-9 ? undefined : next })}
+        allowOverMax
+      />
+      <p className="huet-text-60 hc:text-[.875em]">
+        The light a screen adds to every color. Explicit amounts such as huet-bg-10 are spaced for it, so more flare
+        makes small steps near black bigger. APCA assumes 2.2%.
+      </p>
       {changed > 0 && (
-        <Button variant="outline" size="sm" onClick={() => edit({ colorModel: usualColorModel, contrast: undefined })}>
+        <Button variant="outline" size="sm" onClick={() => edit({ colorModel: usualColorModel, contrast: undefined, flare: undefined })}>
           Reset to defaults
         </Button>
       )}
@@ -236,7 +259,7 @@ export default function EditTheme() {
       )}
       <Section
         title="Base colors"
-        actions={<BaseColorSettings colorModel={theme.colorModel} contrast={theme.contrast} edit={edit} />}
+        actions={<BaseColorSettings colorModel={theme.colorModel} contrast={theme.contrast} flare={theme.flare} edit={edit} />}
       >
         <BaseColors colors={theme.neutral} colorModel={theme.colorModel} onChange={editNeutral} />
         {refusedOn === theme.neutral && (

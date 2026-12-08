@@ -553,3 +553,74 @@
   content: "− ";
   color: var(--huet-red);
 }
+
+/*
+  NestedSurfaces.tsx in its Huet mode: shadcn's role colors follow the nearest
+  Huet surface instead of the page, so text, borders and buttons inside a
+  flipped surface flip with it. Declared on every element, so each var()
+  resolves against that element's surface.
+*/
+.nested-surfaces[data-mode="huet"],
+.nested-surfaces[data-mode="huet"] * {
+  --background: var(--huet-background);
+  --foreground: var(--huet-foreground);
+  --card-foreground: var(--huet-foreground);
+  --popover-foreground: var(--huet-foreground);
+  --secondary-foreground: var(--huet-foreground);
+  --accent-foreground: var(--huet-foreground);
+  --sidebar-foreground: var(--huet-foreground);
+  --code-foreground: var(--huet-foreground);
+  --muted-foreground: var(--huet-muted);
+  --code-number: var(--huet-muted);
+  /* Skeleton lines a 10 step from the surface, like the adapter's 9 step;
+     --huet-border aims for Lc 30, which suits control outlines, not dividers */
+  --border: var(--huet-10);
+  --input: var(--huet-10);
+  --sidebar-border: var(--huet-10);
+  --primary: var(--huet-foreground);
+  --primary-foreground: var(--huet-background);
+  --secondary: var(--huet-5);
+  --muted: var(--huet-5);
+  --accent: var(--huet-10);
+  --destructive: var(--huet-red);
+}
+
+/* "Show layers" outlines each surface and names its depth and class */
+.nested-surfaces[data-show-layers][data-layer],
+.nested-surfaces[data-show-layers] [data-layer] {
+  outline: 1px dashed color-mix(in oklch, var(--foreground) 45%, transparent);
+  outline-offset: -1px;
+}
+.nested-surfaces[data-show-layers][data-layer]::after,
+.nested-surfaces[data-show-layers] [data-layer]::after {
+  content: attr(data-layer);
+  position: absolute;
+  top: 0;
+  right: 0;
+  z-index: 20;
+  padding: 0 4px;
+  border-bottom-left-radius: 4px;
+  background: var(--foreground);
+  color: var(--background);
+  font: 500 9px/1.5 ui-monospace, monospace;
+  white-space: nowrap;
+  pointer-events: none;
+}
+/* Inline chips are too small for a label that doesn't cover their neighbors */
+.nested-surfaces[data-show-layers] :is(span, kbd, code)[data-layer]:not(:hover)::after {
+  display: none;
+}
+/* A surface that stepped the other way from its parent */
+.nested-surfaces[data-show-layers] [data-layer][data-flip] {
+  outline: 2px solid oklch(0.72 0.18 55);
+  outline-offset: -2px;
+}
+.nested-surfaces[data-show-layers] [data-layer][data-flip]::after,
+.nested-surfaces-flip-key {
+  background: oklch(0.72 0.18 55);
+  color: oklch(0.2 0.05 55);
+}
+.nested-surfaces[data-show-layers] [data-layer][data-flip]::after {
+  content: "↕ " attr(data-layer);
+  display: block;
+}

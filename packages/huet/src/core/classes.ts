@@ -20,7 +20,7 @@ const legacyClasses: readonly LegacyClass[] = Object.freeze([
 /** The amounts classes take: Tailwind's 11 shades on Huet's 0–100 scale, plus both ends. */
 export const amounts = [0, 5, 10, 20, 30, 40, 50, 60, 70, 80, 90, 95, 100] as const;
 export type Amount = (typeof amounts)[number];
-export const rampNames = ["gray", "red", "yellow", "green", "blue", "purple", "white"] as const;
+export const rampNames = ["gray", "red", "yellow", "green", "blue", "purple", "white", "lift"] as const;
 export type RampName = (typeof rampNames)[number];
 export type ColorProperty = "bg" | "text" | "border" | "outline";
 type ReferenceProperty = ColorProperty | `bg/${Exclude<ColorProperty, "bg">}`;
@@ -34,7 +34,7 @@ export interface ColorClass {
   ramp?: RampName;
 }
 export function parseColorClass(value: string): ColorClass | undefined {
-  const match = /^huet-(bg\/)?(bg|text|border|outline)-(?:(gray|red|yellow|green|blue|purple|white)-)?(0|[1-9]\d?|100)$/.exec(value);
+  const match = /^huet-(bg\/)?(bg|text|border|outline)-(?:(gray|red|yellow|green|blue|purple|white|lift)-)?(0|[1-9]\d?|100)$/.exec(value);
   if (!match || (match[1] && match[2] === "bg") || !amounts.includes(Number(match[4]) as Amount)) return;
   return { property: match[2] as ColorProperty, ownBackground: !!match[1],
     ramp: match[3] as RampName | undefined, amount: Number(match[4]) };
