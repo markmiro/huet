@@ -1,4 +1,5 @@
-import { changesNothing } from "./recolor";
+import { changesNothing } from "./mapping";
+import { defaultSelectors } from "./selectors";
 import { checkTheme, type Theme } from "./theme";
 
 /*
@@ -8,9 +9,11 @@ import { checkTheme, type Theme } from "./theme";
   updates or tears down `mountImages`, `mountSvgs`, `mountVideos` and
   `mountIframes` to match.
 
-  This module is small. The recoloring code (WebGL, lookup tables) loads the
-  first time a theme changes something, so a page that starts on a theme that
-  changes nothing, such as the default ramps, never downloads it.
+  This module is small: it checks options, and whether a theme changes
+  anything. Each kind's recoloring code loads on its own, the first time a
+  theme changes that kind and the page has one of its elements. A page that
+  starts on a theme that changes nothing, such as the default ramps, downloads
+  none of it, and a page without videos never downloads the video code.
 */
 
 export type MediaKind = "images" | "svgs" | "videos" | "iframes";
@@ -81,9 +84,11 @@ export interface RecolorMediaOptions extends Reading, Mapping {
 
 export interface MediaHandle {
   /**
-   * Resolves once the recoloring code has loaded, if it's needed, and every
-   * kind that's on is ready: images and video posters recolored, including
-   * those outside the viewport, and SVG updates applied.
+   * Resolves once the code for each kind on the page has loaded, if it's
+   * needed, and every kind that's mounted is ready: images and video posters
+   * recolored, including those outside the viewport, and SVG updates applied.
+   * A kind still waiting for its first element isn't waited on. Rejects if a
+   * kind's code couldn't load.
    */
   ready(): Promise<void>;
   /** Put every original back and stop watching the page. A later `recolorMedia` call starts over. */
@@ -110,7 +115,28 @@ interface Mount {
   ready?(): Promise<void>;
   destroy(): void;
 }
-type Mounts = typeof import("./images");
+type Create = (root: ParentNode & Node, theme: Theme, options: Record<string, unknown>) => Mount;
+
+/** Each kind's mount, in a module of its own, so a bundler splits them apart. */
+const loaders: Record<MediaKind, () => Promise<Create>> = {
+  images: () => import("./image-mount").then((module) => module.mountImages as Create),
+  svgs: () => import("./svgs").then((module) => module.mountSvgs as Create),
+  videos: () => import("./videos").then((module) => module.mountVideos as Create),
+  iframes: () => import("./iframes").then((module) => module.mountIframes as Create),
+};
+/** Each kind's mount, once its module has loaded. */
+const loaded: Partial<Record<MediaKind, Create>> = {};
+const loading: Partial<Record<MediaKind, Promise<Create>>> = {};
+
+function load(kind: MediaKind) {
+  return (loading[kind] ??= loaders[kind]().then(
+    (create) => (loaded[kind] = create),
+    (error) => {
+      delete loading[kind];
+      throw new Error(`recolorMedia couldn't load Huet's code for ${kind}, so they keep their colors`, { cause: error });
+    },
+  ));
+}
 
 interface State {
   root: ParentNode & Node;
@@ -121,15 +147,15 @@ interface State {
   mounts: Partial<Record<MediaKind, Mount>>;
   /** The options each mount was made with, to tell when a kind has to start over. */
   keys: Partial<Record<MediaKind, string>>;
-  loading?: Promise<void>;
+  /** Kinds whose code is loading for this root. */
+  loads: Map<MediaKind, Promise<void>>;
+  /** Watches for the first element of a kind that's waiting for one. */
+  observer?: MutationObserver;
   destroyed: boolean;
   handle: MediaHandle;
 }
 
 const states = new Map<Node, State>();
-let loader: Promise<Mounts> | undefined;
-/** The recoloring code, once it has loaded. */
-let loaded: Mounts | undefined;
 
 const fail = (message: string): never => {
   throw new Error(`recolorMedia: ${message}`);
@@ -212,9 +238,22 @@ const documentOf = (root: Node) => (root.nodeType === Node.DOCUMENT_NODE ? (root
 /** Show media that `huet/media.css` hid before this script ran. */
 const reveal = (root: Node) => documentOf(root).documentElement.removeAttribute("data-huet-media-pending");
 
-/** Bring the mounts in line with the latest call, once the recoloring code has loaded. */
-function apply(state: State, mounts: Mounts) {
+/** Whether `root` has an element a kind's mount would recolor. */
+function present(root: ParentNode & Node, kind: MediaKind, options: Record<string, unknown>) {
+  const selector = (options.selector as string | undefined) ?? defaultSelectors[kind];
+  return (root instanceof Element && root.matches(selector)) || root.querySelector(selector) !== null;
+}
+
+/**
+ * Bring the mounts in line with the latest call. A kind the theme changes
+ * gets a mount once its code has loaded, and its code loads once the page has
+ * one of its elements. `update` is false when only that has moved on, as
+ * after a load, so mounts that are already current aren't redrawn.
+ */
+function sync(state: State, update: boolean) {
+  if (state.destroyed) return;
   const { root, theme, configs } = state;
+  let waiting = false;
   for (const kind of kinds) {
     const config = configs[kind];
     const current = state.mounts[kind];
@@ -224,25 +263,71 @@ function apply(state: State, mounts: Mounts) {
     }
     if (!config) continue;
     if (state.mounts[kind]) {
-      state.mounts[kind]!.update(theme);
+      if (update) state.mounts[kind]!.update(theme);
       continue;
     }
-    const options: Record<string, unknown> = { ...config.options };
-    if (kind === "images" || kind === "videos")
-      options.readableUrl = (src: string) => {
-        const read = state.readers[kind];
-        return read ? read(src) : src;
-      };
-    state.mounts[kind] =
-      kind === "images"
-        ? mounts.mountImages(root, theme, options)
-        : kind === "svgs"
-          ? mounts.mountSvgs(root, theme, options)
-          : kind === "videos"
-            ? mounts.mountVideos(root, theme, options)
-            : mounts.mountIframes(root, theme, options);
-    state.keys[kind] = config.key;
+    if (!changes(theme, kind, config.options)) continue;
+    const create = loaded[kind];
+    if (create) {
+      const options: Record<string, unknown> = { ...config.options };
+      if (kind === "images" || kind === "videos")
+        options.readableUrl = (src: string) => {
+          const read = state.readers[kind];
+          return read ? read(src) : src;
+        };
+      state.mounts[kind] = create(root, theme, options);
+      state.keys[kind] = config.key;
+    } else if (state.loads.has(kind)) continue;
+    else if (present(root, kind, config.options)) start(state, kind);
+    else waiting = true;
   }
+  watch(state, waiting);
+  if (!state.loads.size) reveal(root);
+}
+
+/** Load a kind's code, then mount it if it's still wanted. */
+function start(state: State, kind: MediaKind) {
+  const done = load(kind).then(
+    () => {
+      state.loads.delete(kind);
+      sync(state, false);
+    },
+    (error) => {
+      state.loads.delete(kind);
+      if (!state.loads.size) reveal(state.root);
+      throw error;
+    },
+  );
+  state.loads.set(kind, done);
+  // A failed load surfaces through ready(), and as an uncaught error when nothing waits on it.
+  done.catch((error) => {
+    if (!state.destroyed) reportError(error);
+  });
+}
+
+/** Watch the page while a kind waits for its first element, and stop once none does. */
+function watch(state: State, waiting: boolean) {
+  if (!waiting) {
+    state.observer?.disconnect();
+    state.observer = undefined;
+    return;
+  }
+  if (state.observer) return;
+  let queued = false;
+  state.observer = new MutationObserver(() => {
+    if (queued) return;
+    queued = true;
+    queueMicrotask(() => {
+      queued = false;
+      sync(state, false);
+    });
+  });
+  state.observer.observe(state.root, {
+    subtree: true,
+    childList: true,
+    attributes: true,
+    attributeFilter: ["data-huet-recolor", "class", "id"],
+  });
 }
 
 /**
@@ -254,8 +339,11 @@ function apply(state: State, mounts: Mounts) {
  * kind's `selector` says otherwise.
  *
  * A theme that changes nothing for a kind of media, such as the default ramps
- * or a strength of 0, shows its originals. The recoloring code loads the
- * first time a theme changes something.
+ * or a strength of 0, shows its originals. Each kind's recoloring code loads
+ * on its own, the first time a theme changes that kind and `root` has one of
+ * its elements; until then, a kind that's waiting watches `root` for its
+ * first element, by the `data-huet-recolor`, `class` and `id` attributes and
+ * by elements being added.
  *
  * Every kind is on by default; `false` turns one off, which puts its originals
  * back. `hoverOriginal` is on by default. Options are checked on every call,
@@ -263,13 +351,16 @@ function apply(state: State, mounts: Mounts) {
  * `readableUrl`, and roots that overlap another `recolorMedia` root throw.
  *
  * The first call also removes `data-huet-media-pending` from `<html>`, which
- * `huet/media.css` uses to hide media until a script takes them over.
+ * `huet/media.css` uses to hide media until a script takes them over: once
+ * the code for the kinds on the page has loaded, or straight away when none
+ * is needed.
  */
 export function recolorMedia(root: ParentNode & Node, theme: Theme, options: RecolorMediaOptions = {}): MediaHandle {
   if (!root || typeof (root as Node).nodeType !== "number") fail(`root must be a DOM node, got ${String(root)}`);
   checkTheme(theme);
   const { configs, readers } = configure(options);
-  const needed = kinds.some((kind) => configs[kind] && changes(theme, kind, configs[kind]!.options));
+  // Checked now, so an invalid selector throws before anything changes.
+  for (const kind of kinds) if (configs[kind]) present(root, kind, configs[kind]!.options);
 
   let state = states.get(root);
   if (!state) {
@@ -283,15 +374,18 @@ export function recolorMedia(root: ParentNode & Node, theme: Theme, options: Rec
       readers,
       mounts: {},
       keys: {},
+      loads: new Map(),
       destroyed: false,
       handle: {
         async ready() {
-          if (created.loading) await created.loading;
+          // A load can start another, once it reveals an element of a kind still waiting.
+          while (created.loads.size) await Promise.all(created.loads.values());
           await Promise.all(Object.values(created.mounts).map((mount) => mount.ready?.()));
         },
         destroy() {
           if (created.destroyed) return;
           created.destroyed = true;
+          created.observer?.disconnect();
           for (const mount of Object.values(created.mounts)) mount.destroy();
           created.mounts = {};
           states.delete(root);
@@ -301,44 +395,6 @@ export function recolorMedia(root: ParentNode & Node, theme: Theme, options: Rec
     states.set(root, (state = created));
   }
   Object.assign(state, { theme, configs, readers });
-
-  const settled = state;
-  // A load in progress applies the latest call when it's done.
-  if (settled.loading) return settled.handle;
-  if (!needed && !Object.keys(settled.mounts).length) {
-    // Nothing to recolor, and nothing mounted to put back.
-    reveal(root);
-    return settled.handle;
-  }
-  if (loaded) {
-    try {
-      apply(settled, loaded);
-    } finally {
-      reveal(root);
-    }
-    return settled.handle;
-  }
-  loader ??= import("./images").then((mounts) => (loaded = mounts));
-  settled.loading = loader.then(
-    (mounts) => {
-      settled.loading = undefined;
-      if (settled.destroyed) return;
-      try {
-        apply(settled, mounts);
-      } finally {
-        reveal(root);
-      }
-    },
-    (error) => {
-      settled.loading = undefined;
-      loader = undefined;
-      reveal(root);
-      throw new Error("recolorMedia couldn't load Huet's recoloring code, so media keep their colors", { cause: error });
-    },
-  );
-  // A failed load surfaces through ready(), and as an uncaught error when nothing waits on it.
-  settled.loading.catch((error) => {
-    if (!settled.destroyed) reportError(error);
-  });
-  return settled.handle;
+  sync(state, true);
+  return state.handle;
 }

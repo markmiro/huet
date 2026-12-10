@@ -1,5 +1,6 @@
 import { overlay, type Overlay } from "./overlay";
 import { changesNothing, recolorer, type RecolorOptions } from "./recolor";
+import { defaultSelectors } from "./selectors";
 import type { Theme } from "./theme";
 
 /*
@@ -85,7 +86,7 @@ export function mountIframes(
   theme: Theme,
   options: MountIframesOptions = {},
 ) {
-  const { selector = "iframe[data-huet-recolor], [data-huet-recolor] iframe", hoverOriginal = false, ...recolor } = options;
+  const { selector = defaultSelectors.iframes, hoverOriginal = false, ...recolor } = options;
   let settings: Pick<RecolorOptions, "source"> = recolor,
     colors = blendLayers(theme, settings),
     off = changesNothing(theme, settings),

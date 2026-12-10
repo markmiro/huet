@@ -20,8 +20,14 @@ async function setup(page: Page) {
     w.html = document.documentElement;
     w.html.setAttribute("data-huet-media-pending", "");
     w.media = await import("/packages/huet/src/core/media.ts");
-    w.loadedMounts = () =>
-      performance.getEntriesByType("resource").some((entry) => entry.name.includes("/packages/huet/src/core/images.ts"));
+    // Which kinds' recoloring code the page has fetched: each kind's mount is a module of its own.
+    const modules = { images: "image-mount", svgs: "svgs", videos: "videos", iframes: "iframes" };
+    w.loaded = () => {
+      const names = performance.getEntriesByType("resource").map((entry) => entry.name);
+      return Object.fromEntries(
+        Object.entries(modules).map(([kind, file]) => [kind, names.some((name) => name.includes(`/packages/huet/src/core/${file}.ts`))]),
+      );
+    };
     const canvas = document.createElement("canvas");
     canvas.width = 32;
     canvas.height = 16;
@@ -61,16 +67,16 @@ async function setup(page: Page) {
 test("recolorMedia loads nothing for a theme that changes nothing, then recolors every kind", async ({ page }) => {
   const errors = await setup(page);
   const result = await page.evaluate(async () => {
-    const { media, root, sunset, base, state, html, loadedMounts, frames } = window as any;
+    const { media, root, sunset, base, state, html, loaded, frames } = window as any;
     const handle = media.recolorMedia(root, base);
     await handle.ready();
-    const idle = { loaded: loadedMounts(), pending: html.hasAttribute("data-huet-media-pending"), state: state() };
+    const idle = { loaded: loaded(), pending: html.hasAttribute("data-huet-media-pending"), state: state() };
 
     // The same call with a theme that changes something.
     const again = media.recolorMedia(root, sunset);
     await again.ready();
     await frames(2);
-    const recolored = { loaded: loadedMounts(), same: again === handle, state: state() };
+    const recolored = { loaded: loaded(), same: again === handle, state: state() };
 
     // Back to the default ramps: originals, still watched.
     media.recolorMedia(root, base);
@@ -83,16 +89,51 @@ test("recolorMedia loads nothing for a theme that changes nothing, then recolors
     handle.destroy();
     return { idle, recolored, off };
   });
+  const none = { images: false, svgs: false, videos: false, iframes: false };
   expect(result.idle).toEqual({
-    loaded: false,
+    loaded: none,
     pending: false,
     state: { images: false, svgs: false, videos: false, iframes: false },
   });
-  expect(result.recolored).toEqual({ loaded: true, same: true, state: { images: true, svgs: true, videos: true, iframes: true } });
+  expect(result.recolored).toEqual({ loaded: { images: true, svgs: true, videos: true, iframes: true }, same: true, state: { images: true, svgs: true, videos: true, iframes: true } });
   expect(result.off).toEqual({
     state: { images: false, svgs: false, videos: false, iframes: false },
     markers: ["original", "original", "original"],
   });
+  expect(errors).toEqual([]);
+});
+
+test("recolorMedia loads a kind's code only once the page has one of its elements", async ({ page }) => {
+  const errors = await setup(page);
+  const result = await page.evaluate(async (clip) => {
+    const { media, sunset, loaded, frames } = window as any;
+    const root = document.createElement("div");
+    root.setAttribute("data-huet-recolor", "");
+    root.innerHTML = `<img src="${(window as any).fixture}" style="display: block; width: 64px; height: 32px" alt="">`;
+    document.body.append(root);
+    const handle = media.recolorMedia(root, sunset);
+    await handle.ready();
+    await frames(2);
+    const imagesOnly = { loaded: loaded(), image: !!root.querySelector("img + canvas[data-huet-image]") };
+
+    // A video added later loads the video code, and is recolored.
+    const video = document.createElement("video");
+    video.muted = true;
+    video.preload = "auto";
+    video.style.cssText = "display: block; width: 160px; height: 90px";
+    video.src = clip;
+    root.append(video);
+    await new Promise((r) => setTimeout(r));
+    await handle.ready();
+    if (video.readyState < 2) await new Promise((r) => video.addEventListener("loadeddata", r, { once: true }));
+    await handle.ready();
+    await frames(2);
+    const withVideo = { loaded: loaded(), video: !!root.querySelector("video + canvas[data-huet-video]") };
+    handle.destroy();
+    return { imagesOnly, withVideo };
+  }, clip);
+  expect(result.imagesOnly).toEqual({ loaded: { images: true, svgs: false, videos: false, iframes: false }, image: true });
+  expect(result.withVideo).toEqual({ loaded: { images: true, svgs: false, videos: true, iframes: false }, video: true });
   expect(errors).toEqual([]);
 });
 

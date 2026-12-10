@@ -13,7 +13,7 @@ pnpm add huet   # or: npm install huet
 | Entry point | Contents |
 | --- | --- |
 | `huet` | The `Theme` type, preset `themes`, `mountTheme`, `themeCss`, `checkTheme`, class validation |
-| `huet/media` | `recolorMedia`, one call that recolors a page's images, SVGs, videos and iframes. Small: the recoloring code loads when a theme first changes something |
+| `huet/media` | `recolorMedia`, one call that recolors a page's images, SVGs, videos and iframes. Small: each kind's recoloring code loads when a theme first changes it and the page has one |
 | `huet/media.css` | Hides media before first paint, until `recolorMedia` takes them over |
 | `huet/images` | `mountImages`, `mountSvgs`, `mountVideos`, `mountIframes`, `recolorImage`, `changesNothing`, and the lower-level recoloring functions |
 | `huet/styles.css` | Huet's class styles |
@@ -374,7 +374,7 @@ recolorMedia(document.body, paper);
 <main data-huet-recolor>…every image, SVG, video and iframe inside…</main>
 ```
 
-A theme that changes nothing for media, such as the default ramps (the `Base` preset) or `images: { strength: 0 }`, shows the originals, and the page stays watched for the next theme. `huet/media` itself is small: the recoloring code (WebGL, lookup tables) loads the first time a theme changes something, so a page that starts on such a theme never downloads it.
+A theme that changes nothing for media, such as the default ramps (the `Base` preset) or `images: { strength: 0 }`, shows the originals, and the page stays watched for the next theme. `huet/media` itself is small, about 5 KB gzipped on top of Huet's core: it checks options and whether a theme changes anything. Each kind's recoloring code (mounts, lookup tables, WebGL) loads on its own, the first time a theme changes that kind and the page has one of its elements, from 1 KB gzipped for iframes to about 3 KB for videos or SVGs, plus about 5 KB they share. A page that starts on a theme that changes nothing downloads none of it, and a page without videos never downloads the video code. A kind still waiting watches the page for its first element, so a video added later still loads its code and is recolored.
 
 | Option | Default | Effect |
 | --- | --- | --- |
@@ -393,7 +393,7 @@ const kinds = { images: true, svgs: true, videos: false, iframes: true };
 recolorMedia(document.body, theme, { ...kinds, proxies: { "/proxy/s3": "https://my-bucket.s3.amazonaws.com" } });
 
 const media = recolorMedia(document.body, theme);
-await media.ready(); // recoloring code loaded, every image and video poster drawn
+await media.ready(); // code for the kinds on the page loaded, every image and video poster drawn
 media.destroy(); // originals back; a later call starts over
 ```
 

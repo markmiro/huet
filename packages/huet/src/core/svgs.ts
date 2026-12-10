@@ -1,6 +1,7 @@
 import { describe, dropFilter, filtersOver, liftFilter, reportStuck } from "./filters";
-import { recolorImage } from "./images";
+import { recolorImage } from "./raster";
 import { changesNothing, recolorer, type RecolorOptions, type Transform } from "./recolor";
+import { defaultSelectors } from "./selectors";
 import type { Theme } from "./theme";
 
 export interface MountSvgsOptions extends RecolorOptions {
@@ -173,7 +174,7 @@ export function mountSvgs(
   theme: Theme,
   options: MountSvgsOptions = {},
 ) {
-  const { selector = "svg[data-huet-recolor], [data-huet-recolor] svg", ...recolor } = options;
+  const { selector = defaultSelectors.svgs, ...recolor } = options;
   let settings: RecolorOptions = recolor,
     target = theme,
     /** The mapping for each chain of folded filters, for the current theme. */

@@ -1,6 +1,7 @@
+import { changesNothing } from "./mapping";
 import { overlay, type Overlay } from "./overlay";
 import { gpuRecolor, lutFor, type ImageOptions } from "./raster";
-import { changesNothing } from "./recolor";
+import { defaultSelectors } from "./selectors";
 import type { Theme } from "./theme";
 
 export interface MountVideosOptions extends Omit<ImageOptions, "renderer"> {
@@ -97,7 +98,7 @@ export function mountVideos(
   options: MountVideosOptions = {},
 ) {
   const {
-    selector = "video[data-huet-recolor], [data-huet-recolor] video",
+    selector = defaultSelectors.videos,
     hoverOriginal = false,
     readableUrl,
     ...recolor
