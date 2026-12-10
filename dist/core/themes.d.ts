@@ -1,3 +1,15 @@
+/** The Base preset on its own, so code that needs only it doesn't bundle the others. */
+export declare const base: {
+    neutral: string[];
+    colorModel: "lab";
+    colors: {
+        red: string;
+        yellow: string;
+        green: string;
+        blue: string;
+        purple: string;
+    };
+};
 /**
  * Huet's preset themes, by name. Each one renders on any background, so
  * there's no separate dark variant: pass `background: 0` for dark mode.

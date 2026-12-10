@@ -47,6 +47,11 @@
       "import": "./dist/internal.js",
       "require": "./dist/internal.cjs"
     },
+    "./tailwind-merge": {
+      "types": "./dist/tailwind-merge.d.ts",
+      "import": "./dist/tailwind-merge.js",
+      "require": "./dist/tailwind-merge.cjs"
+    },
     "./styles.css": "./dist/styles.css",
     "./tailwind.css": "./dist/tailwind.css",
     "./forms.css": "./dist/forms.css",
@@ -55,6 +60,14 @@
   "files": [
     "dist"
   ],
+  "peerDependencies": {
+    "tailwind-merge": "^3.0.0"
+  },
+  "peerDependenciesMeta": {
+    "tailwind-merge": {
+      "optional": true
+    }
+  },
   "dependencies": {
     "@types/chroma-js": "^3.1.3",
     "chroma-js": "^2.6.0"

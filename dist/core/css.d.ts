@@ -14,7 +14,8 @@ export interface ThemeCssOptions extends BackgroundOptions {
  * (`--huet-background`, `--huet-foreground`, `--huet-muted`, `--huet-border`,
  * `--huet-disabled`, `--huet-disabled-border` and one per hue, which `huet/styles.css`, `huet/tailwind.css` and the Shiki
  * theme use) and the neutral contrast steps `--huet-0`, `--huet-5`, `--huet-10`, `--huet-20` … `--huet-100`
- * (`mountTheme` writes the same variables on each nested surface). For
+ * (`mountTheme` writes the same variables on each nested surface), and
+ * `--huet-scrim`, the darkest neutral, for `huet-scrim` overlays. For
  * light and dark modes, write one rule per mode:
  *
  *   themeCss(theme, { background: 1 }) +

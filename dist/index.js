@@ -1,17 +1,18 @@
-import { b as e, c as t, h as n, i as r, n as i, s as a, t as o, u as s, v as c, y as l } from "./theme-BaMwzpON.js";
+import { _ as e, b as t, c as n, g as r, h as i, i as a, n as o, s, t as c, u as l, x as u, y as d } from "./theme-BskoRHSA.js";
+import { a as f, c as p, d as m, f as h, i as g, l as _, n as v, o as y, p as b, r as ee, s as x, t as S } from "./classes-Ce6vUlB1.js";
 // src/core/themes.ts
-var u = {
-	Base: {
-		neutral: ["#000000", "#ffffff"],
-		colorModel: "lab",
-		colors: {
-			red: "#d14457",
-			yellow: "#9d6f00",
-			green: "#298830",
-			blue: "#0082dc",
-			purple: "#a359b9"
-		}
-	},
+var C = {
+	neutral: ["#000000", "#ffffff"],
+	colorModel: "lab",
+	colors: {
+		red: "#d14457",
+		yellow: "#9d6f00",
+		green: "#298830",
+		blue: "#0082dc",
+		purple: "#a359b9"
+	}
+}, w = {
+	Base: C,
 	Radioactive: {
 		neutral: ["#69707f", "#c1ff00"],
 		colorModel: "lab",
@@ -182,184 +183,105 @@ var u = {
 			onDark: .58
 		}
 	}
-}, d = Object.freeze([
-	...[
+}, T = S;
+function E(e, t) {
+	return Object.fromEntries(T.map((n) => [`--huet-${n}`, e.step(t, n).hex]));
+}
+function D(e, { selector: t = ":root", ...r } = {}) {
+	let i = s(e, r), a = {
+		"color-scheme": d(i.background, i.dark, i.light) === i.light ? "dark" : "light",
+		...n(i.tokensOn(i.root)),
+		...E(i, i.root),
+		"--huet-scrim": i.dark
+	};
+	return `${t} {\n${Object.entries(a).map(([e, t]) => `  ${e}: ${t};`).join("\n")}\n}\n`;
+}
+// src/core/solid.ts
+var O = /* @__PURE__ */ new WeakMap();
+function k(e, t) {
+	let n = O.get(e);
+	n || O.set(e, n = /* @__PURE__ */ new Map());
+	let r = n.get(t);
+	return r || n.set(t, r = s(e, { background: t })), r;
+}
+var A = (t, n, r) => {
+	let i = e(t), a = e(n);
+	return [
 		0,
-		5,
-		10,
-		25,
-		50,
-		75,
-		100
-	].map((e) => `huet-surface-${e}`),
-	...r.map((e) => `huet-surface-${e}`),
-	"huet-text",
-	"huet-muted",
-	"huet-border",
-	"huet-focus",
-	...r.map((e) => `huet-text-${e}`)
-]), f = [
-	0,
-	5,
-	10,
-	20,
-	30,
-	40,
-	50,
-	60,
-	70,
-	80,
-	90,
-	95,
-	100
-], p = [
-	"gray",
-	"red",
-	"yellow",
-	"green",
-	"blue",
-	"purple",
-	"white"
-];
-function m(e) {
-	let t = /^huet-(bg\/)?(bg|text|border|outline)-(?:(gray|red|yellow|green|blue|purple|white)-)?(0|[1-9]\d?|100)$/.exec(e);
-	if (!(!t || t[1] && t[2] === "bg" || !f.includes(Number(t[4])))) return {
-		property: t[2],
-		ownBackground: !!t[1],
-		ramp: t[3],
-		amount: Number(t[4])
-	};
-}
-function h({ ramp: e, amount: t }) {
-	return (e ? p.indexOf(e) + 1 : 0) * 101 + t;
-}
-function ee(e) {
-	return "--" + e.replace("/", "-");
-}
-var g = [];
-for (let e of [
-	"bg",
-	"text",
-	"border",
-	"outline",
-	"bg/text",
-	"bg/border",
-	"bg/outline"
-]) for (let t of [void 0, ...p]) for (let n of f) g.push(`huet-${e}-${t ? t + "-" : ""}${n}`);
-var _ = Object.freeze([...d, ...g]), v = new Set(_), y = new Set(d);
-function b(e) {
-	let t = 0, n = 0;
-	for (let r = 0; r < e.length; r++) e[r] === "[" || e[r] === "(" ? t++ : e[r] === "]" || e[r] === ")" ? t-- : e[r] === ":" && !t && (n = r + 1);
-	let r = e.slice(n), i = /^!|!$/.test(r);
-	return i && (r = r.replace(/^!|!$/, "")), {
-		variants: e.slice(0, n),
-		base: r,
-		important: i
-	};
-}
-function x(e) {
-	if (v.has(e)) return !0;
-	let { variants: t, base: n, important: r } = b(e);
-	return !r && !!t && !y.has(n) && v.has(n) && O(e) === void 0;
-}
-var S = (e) => m(e)?.property ?? (v.has(e) ? e.startsWith("huet-surface-") ? "bg" : e === "huet-border" ? "border" : e === "huet-focus" ? "outline" : "text" : void 0);
-function C(e) {
-	let t = [], n = 0, r = 0;
-	for (let i = 0; i < e.length; i++) e[i] === "[" || e[i] === "(" ? n++ : e[i] === "]" || e[i] === ")" ? n-- : e[i] === ":" && !n && (t.push(e.slice(r, i)), r = i + 1);
-	return t;
-}
-var w = /^(?:\*|\*\*|before|after|placeholder|file|marker|selection|first-line|first-letter|backdrop|details-content)$|^\[.*&(?:\s|_|>|\+|~|::)/, T = {
-	"huet-text": "text-huet-fg",
-	"huet-muted": "text-huet-muted",
-	"huet-border": "border-huet-border",
-	...Object.fromEntries(r.map((e) => [`huet-text-${e}`, `text-huet-${e}`]))
-}, E = (e) => f.reduce((t, n) => Math.abs(n - e) < Math.abs(t - e) ? n : t), D = /^bg-(?:huet-([\w-]+?)|\((?:color:)?--huet-([\w-]+)\)|\[(?:color:)?var\(--huet-([\w-]+)\)\])(?:\/.*)?$/;
-function O(e) {
-	if (v.has(e)) return;
-	let { variants: t, base: n } = b(e), i = D.exec(n);
-	if (i) {
-		let n = i[1] ?? i[2] ?? i[3];
-		return `Tailwind background utilities paint colors Huet can't track, so colors inside would be solved against the wrong background: ${e}. Use a Huet background class, e.g. "${t}${r.includes(n) ? `huet-bg-${n}-20` : n === "fg" || n === "foreground" ? "huet-bg-100" : n === "background" ? "huet-bg-0" : "huet-bg-20"}".`;
+		1,
+		2
+	].map((e) => i[e] * r + a[e] * (1 - r));
+}, te = (e, t) => Math.hypot(e[0] - t[0], e[1] - t[1], e[2] - t[2]);
+function j(t, n, i, { theme: a = C, backgrounds: o = [1, 0] } = {}) {
+	let s = o.map((e) => {
+		let r = k(a, e);
+		return {
+			t: r,
+			target: A(r.step(r.root, t, i).hex, r.root.hex, n / 100)
+		};
+	}), c = i === "white" ? void 0 : i, l = S[0], u = Infinity;
+	for (let t of S) {
+		let n = 0;
+		for (let { t: i, target: a } of s) n += te(r(...e(i.step(i.root, t, c).hex)), r(...a));
+		n < u - 1e-9 && ([l, u] = [t, n]);
 	}
-	if (!/(?:^|:|!)huet-/.test(e)) return;
-	let a = /^(.+)\/(?:\d+|\[[^\]]*\]|\([^)]*\))$/.exec(n);
-	if (a && v.has(a[1])) return `Huet classes don't take opacity modifiers: ${e}. A see-through color no longer has the contrast Huet chose for it. Use a lower amount instead, e.g. "${t}${a[1].replace(/\d+$/, "10")}".`;
-	let o = /^(huet-(?:bg\/)?(?:bg|text|border|outline)-(?:[a-z]+-)?)(\d+)$/.exec(n);
-	if (o && !v.has(n) && Number(o[2]) <= 100 && v.has(o[1] + E(Number(o[2])))) {
-		let n = Number(o[2]), r = [...f].reverse().find((e) => e < n), i = f.find((e) => e > n);
-		return `Huet amounts are ${f.join(", ")}: ${e}. Use "${t}${o[1]}${r}" or "${t}${o[1]}${i}".`;
-	}
-	if (!v.has(n)) return `Unknown Huet class: ${e}`;
-	if (!t) return;
-	if (C(t).some((e) => !e)) return `Empty Tailwind variant in ${e}`;
-	if (n === "huet-focus") return `Use "huet-focus" alone: it already applies only on :focus-visible. For another outline with a variant, use "${t}huet-outline-100".`;
-	if (n.startsWith("huet-surface-")) return `Tailwind variants work on huet-bg-AMOUNT classes, not huet-surface-*: ${e}. Use an amount, e.g. "${t}huet-bg-${/\d+$/.test(n) ? E(Number(n.slice(13))) : `${n.slice(13)}-20`}".`;
-	if (y.has(n)) return `Tailwind variants work on explicit-amount classes, not ${n}: ${e}. Use "${t}huet-text-60" or the token utility "${t}${T[n]}".`;
-	let s = C(t).find((e) => w.test(e));
-	if (S(n) === "bg" && s) return `Background variants must style the element with the class: ${e}. "${s}:" styles a child or pseudo-element, whose background Huet can't track. Put "${n}" on that element instead.`;
+	return l;
 }
-function k(e) {
-	let t = e.trim().split(/\s+/), n = t.map(O).filter((e) => e !== void 0), r = /* @__PURE__ */ new Map();
-	for (let e of t) {
-		let { variants: t, base: i } = b(e), a = S(i);
-		if (!a) continue;
-		let o = t + a, s = r.get(o), c = a === "bg" ? "background" : a;
-		s ? n.push(t ? `Use one Huet ${c} class per variant: ${s} and ${e} both apply on "${t}"` : `Use one Huet ${c} class per element: ${s} and ${e} conflict`) : r.set(o, e);
-	}
+function ne(e, t, n, r = {}) {
+	if (!S.includes(e)) throw RangeError(`solidAmount: amount must be one of ${S.join(", ")}, got ${e}`);
+	if (!(typeof t == "number" && t >= 0 && t <= 100)) throw RangeError(`solidAmount: opacity is a percentage from 0 to 100, as in huet-bg-20/50, got ${t}`);
+	if (n !== void 0 && !m.includes(n)) throw RangeError(`solidAmount: ramp must be one of ${m.join(", ")} or undefined, got ${JSON.stringify(n)}`);
+	if (r.backgrounds && !r.backgrounds.length) throw RangeError("solidAmount: backgrounds needs at least one background, such as [1, 0]");
+	return j(e, t, n, r);
+}
+function M(e, t) {
+	let { variants: n, base: r, important: i } = p(e), a = /^(.+)\/([^/]+)$/.exec(r), o = a && _(a[1]), s = a ? x(a[2]) : void 0;
+	if (!o || s === void 0) return;
+	if (t?.backgrounds && !t.backgrounds.length) throw RangeError("solidClass: backgrounds needs at least one background, such as [1, 0]");
+	let c = j(o.amount, s, o.ramp, t), l = o.ramp && o.ramp !== "white" ? o.ramp + "-" : "";
+	return `${n}huet-${(o.ownBackground ? "bg/" : "") + o.property}-${l}${c}${i ? "!" : ""}`;
+}
+function re(e, t) {
+	let n = M(e, t);
+	if (n === void 0) throw TypeError(`solidClass: expected a Huet color class with a numeric opacity modifier, such as "hover:huet-bg-20/50" or "huet-ring-red-60/[.4]", got ${JSON.stringify(e)}`);
 	return n;
 }
-// src/core/css.ts
-var A = f;
-function j(e, t) {
-	return Object.fromEntries(A.map((n) => [`--huet-${n}`, e.step(t, n).hex]));
-}
-function te(e, { selector: n = ":root", ...r } = {}) {
-	let i = a(e, r), o = {
-		"color-scheme": c(i.background, i.dark, i.light) === i.light ? "dark" : "light",
-		...t(i.tokensOn(i.root)),
-		...j(i, i.root)
-	};
-	return `${n} {\n${Object.entries(o).map(([e, t]) => `  ${e}: ${t};`).join("\n")}\n}\n`;
+function N(e) {
+	return v(e, M);
 }
 // src/core/dom.ts
-var M = "[class*=\"huet-\"]", N = /* @__PURE__ */ new WeakSet(), P = /* @__PURE__ */ new WeakMap(), ne = [
-	"data-huet-color-bg",
-	"data-huet-color-text",
-	"data-huet-color-border",
-	"data-huet-color-outline",
-	"data-huet-state"
-], F = 256, I = (e, t, n) => e.step(t, n.amount, n.ramp), L = /* @__PURE__ */ new Map();
-function R(e) {
-	let t = L.get(e);
+var P = "[class*=\"huet-\"]", F = /* @__PURE__ */ new WeakSet(), I = /* @__PURE__ */ new WeakMap(), ie = [...f.map((e) => `data-huet-color-${e}`), "data-huet-state"], L = 256, R = (e, t, n) => e.step(t, n.amount, n.ramp), z = /* @__PURE__ */ new Map();
+function ae(e) {
+	let t = z.get(e);
 	if (!t) {
-		let n = [...new Set(e.split(/\s+/).filter(Boolean))].map(b), r = n.filter((e) => e.base.startsWith("huet-surface-") || m(e.base)?.property === "bg"), i = r.find((e) => !e.variants)?.base, a = [i, ...new Set(r.filter((e) => e.variants && e.base !== i).map((e) => e.base))], o = k(e);
+		let n = [...new Set(e.split(/\s+/).filter(Boolean))].map(p), r = n.filter((e) => e.base.startsWith("huet-surface-") || _(e.base)?.property === "bg"), i = r.find((e) => !e.variants)?.base, a = [i, ...new Set(r.filter((e) => e.variants && e.base !== i && _(e.base)).map((e) => e.base))], o = process.env.NODE_ENV === "production" ? [] : N(e);
 		t = {
 			errors: o,
 			surface: r.length > 0,
 			states: a,
-			keys: a.length > 1 && !o.length ? [-1, ...a.slice(1).map((e) => h(m(e)))] : void 0,
+			keys: a.length > 1 && !o.length ? [-1, ...a.slice(1).map((e) => b(_(e)))] : void 0,
 			colors: n.flatMap((e) => {
-				let t = m(e.base);
+				let t = _(e.base);
 				return t && t.property !== "bg" ? [{
 					...e,
 					spec: t
 				}] : [];
 			})
-		}, L.size >= 4096 && L.clear(), L.set(e, t);
+		}, z.size >= 4096 && z.clear(), z.set(e, t);
 	}
 	return t;
 }
-var z = (e) => `max(0%, (1 - max(var(--huet-state) - ${e}, ${e} - var(--huet-state))) * 100%)`;
-function B(e, t) {
+var oe = (e) => `max(0%, (1 - max(var(--huet-state) - ${e}, ${e} - var(--huet-state))) * 100%)`;
+function se(e, t) {
 	let n = t[0];
-	for (let r = 1; r < t.length; r++) t[r] !== t[0] && (n = `color-mix(in srgb, ${t[r]} ${z(e.keys[r])}, ${n})`);
+	for (let r = 1; r < t.length; r++) t[r] !== t[0] && (n = `color-mix(in srgb, ${t[r]} ${oe(e.keys[r])}, ${n})`);
 	return n;
 }
-function V(e, n, r = {}) {
-	let i = r.background ?? 1, o = a(n, { background: i });
-	if (N.has(e) || e.parentElement?.closest("[data-huet-root]") || e.querySelector("[data-huet-root]")) throw Error("Huet theme roots must be independent, non-overlapping trees");
-	N.add(e);
-	let s = e.getAttribute("data-huet-root");
+function ce(e, t, r = {}) {
+	let i = r.background ?? 1, a = s(t, { background: i });
+	if (F.has(e) || e.parentElement?.closest("[data-huet-root]") || e.querySelector("[data-huet-root]")) throw Error("Huet theme roots must be independent, non-overlapping trees");
+	F.add(e);
+	let o = e.getAttribute("data-huet-root");
 	e.setAttribute("data-huet-root", "");
 	let c = !1, l = /* @__PURE__ */ new Map(), u = /* @__PURE__ */ new Map(), d = /* @__PURE__ */ new WeakMap(), f = (e, { values: t, markers: n }, r) => {
 		let i = r ? d.get(e) : void 0;
@@ -398,11 +320,11 @@ function V(e, n, r = {}) {
 			}
 		}
 		let a = l.get(e);
-		a || (P.get(e)?.(), a = /* @__PURE__ */ new Map(), l.set(e, a), P.set(e, () => p(e)));
+		a || (I.get(e)?.(), a = /* @__PURE__ */ new Map(), l.set(e, a), I.set(e, () => p(e)));
 		for (let [n, [r, i]] of a) n in t || (r ? e.style.setProperty(n, r, i) : e.style.removeProperty(n), a.delete(n));
 		let o = u.get(e);
 		o || u.set(e, o = /* @__PURE__ */ new Map());
-		for (let t of ne) if (n.has(t)) o.has(t) || o.set(t, e.getAttribute(t)), e.setAttribute(t, "");
+		for (let t of ie) if (n.has(t)) o.has(t) || o.set(t, e.getAttribute(t)), e.setAttribute(t, "");
 		else if (o.has(t)) {
 			let n = o.get(t);
 			n === null ? e.removeAttribute(t) : e.setAttribute(t, n), o.delete(t);
@@ -412,36 +334,36 @@ function V(e, n, r = {}) {
 		if (l.has(e)) {
 			for (let [t, [n, r]] of l.get(e) ?? []) n ? e.style.setProperty(t, n, r) : e.style.removeProperty(t);
 			for (let [t, n] of u.get(e) ?? []) n === null ? e.removeAttribute(t) : e.setAttribute(t, n);
-			u.delete(e), l.delete(e), P.delete(e), d.delete(e);
+			u.delete(e), l.delete(e), I.delete(e), d.delete(e);
 		}
-	}, h = /* @__PURE__ */ new Map(), g = /* @__PURE__ */ new Map(), _, v = () => {
-		h = /* @__PURE__ */ new Map(), g = /* @__PURE__ */ new Map(), _ = void 0;
+	}, m = /* @__PURE__ */ new Map(), h = /* @__PURE__ */ new Map(), g, v = () => {
+		m = /* @__PURE__ */ new Map(), h = /* @__PURE__ */ new Map(), g = void 0;
 	}, y = (e, t) => {
-		let n = h.get(e);
-		n || h.set(e, n = /* @__PURE__ */ new Map());
+		let n = m.get(e);
+		n || m.set(e, n = /* @__PURE__ */ new Map());
 		let r = n.get(t);
 		return r || n.set(t, r = x(e, t)), r;
 	}, b = (e, t, n) => {
-		let r = g.get(e);
-		r || g.set(e, r = /* @__PURE__ */ new Map());
+		let r = h.get(e);
+		r || h.set(e, r = /* @__PURE__ */ new Map());
 		let i = r.get(t);
-		return i === void 0 && r.set(t, i = I(o, e, n).hex), i;
-	}, x = (e, n) => {
-		let r = m(n), i = n.slice(13), a = r ? I(o, e, r) : o.derive(e, o.surface(e.full.hex, /^\d+$/.test(i) ? Number(i) : i)), s = {
-			...t(o.tokensOn(a, e)),
-			...j(o, a)
+		return i === void 0 && r.set(t, i = R(a, e, n).hex), i;
+	}, x = (e, t) => {
+		let r = _(t), i = t.slice(13), o = r ? R(a, e, r) : a.derive(e, a.surface(e.full.hex, /^\d+$/.test(i) ? Number(i) : i)), s = {
+			...n(a.tokensOn(o, e)),
+			...E(a, o)
 		};
 		return {
-			bg: a,
+			bg: o,
 			tokens: r ? {
 				...s,
-				"--huet-foreground": o.step(a, 100).hex
+				"--huet-foreground": a.step(o, 100).hex
 			} : s
 		};
 	}, S = (t) => {
 		throw e.setAttribute("data-huet-error", t), Error(t);
 	}, C, w = () => {
-		let t = [e, ...e.querySelectorAll(M)], n = t.map((e) => R(e.getAttribute("class") ?? "")), r = [...new Set(n.flatMap((e) => e.errors))];
+		let t = [e, ...e.querySelectorAll(P)], n = t.map((e) => ae(e.getAttribute("class") ?? "")), r = [...new Set(n.flatMap((e) => e.errors))];
 		r.length && S(r.join("\n"));
 		let i = [], a = /* @__PURE__ */ new Map();
 		return t.forEach((t, r) => {
@@ -455,35 +377,35 @@ function V(e, n, r = {}) {
 				parent: s ? a.get(s) : -1
 			});
 		}), i;
-	}, T = (n = !1) => {
+	}, T = (t = !1) => {
 		if (c) return;
-		n || (C = void 0);
-		let r = C !== void 0, i = C ??= w(), a = /* @__PURE__ */ new Map(), s = (e) => {
-			let t = a.get(e);
-			return t || a.set(e, t = {
+		t || (C = void 0);
+		let r = C !== void 0, i = C ??= w(), o = /* @__PURE__ */ new Map(), s = (e) => {
+			let t = o.get(e);
+			return t || o.set(e, t = {
 				values: {},
 				markers: /* @__PURE__ */ new Set()
 			}), t;
 		}, u = 0, d = (e, t, n) => (e.forEach((r, i) => {
 			let a = r.keys.length, o = t.length / a;
 			t = Array.from({ length: o }, (c, l) => {
-				let d = Array.from({ length: a }, (e, n) => t[n * o + l]), f = B(r, d);
+				let d = Array.from({ length: a }, (e, n) => t[n * o + l]), f = se(r, d);
 				if (f === d[0] || r.el === n && i === e.length - 1) return f;
 				let p = `--huet-s${u++}`;
 				return s(r.el).values[p] = f, `var(${p})`;
 			});
-		}), t[0]), m = o.root;
-		_ ??= {
-			...t(o.tokensOn(m)),
-			...j(o, m)
+		}), t[0]), m = a.root;
+		g ??= {
+			...n(a.tokensOn(m)),
+			...E(a, m)
 		};
 		let h = {
 			dims: [],
 			bg: [m],
-			tokens: [_]
-		}, g = [];
+			tokens: [g]
+		}, _ = [];
 		i.forEach(({ el: t, parent: n, surface: r, states: i, keys: a, colors: o }, c) => {
-			let l = n < 0 ? h : g[n], u = l;
+			let l = n < 0 ? h : _[n], u = l;
 			if (t === e || r) {
 				let e = a ? {
 					el: t,
@@ -497,36 +419,36 @@ function V(e, n, r = {}) {
 						};
 						n.push(i.bg), r.push(i.tokens);
 					}
-				}), n.length > F && S(`Too many background states above "${t.getAttribute("class")}": ${n.length} combinations, at most ${F}. Each enclosing element with Tailwind variants on its Huet background multiplies them. Remove variants from some of those backgrounds.`), u = {
+				}), n.length > L && S(`Too many background states above "${t.getAttribute("class")}": ${n.length} combinations, at most ${L}. Each enclosing element with Tailwind variants on its Huet background multiplies them. Remove variants from some of those backgrounds.`), u = {
 					dims: e ? [...l.dims, e] : l.dims,
 					bg: n,
 					tokens: r
-				}, g[c] = u;
+				}, _[c] = u;
 				let o = s(t);
 				if (o.markers.add("data-huet-color-bg"), e && o.markers.add("data-huet-state"), !u.dims.length) Object.assign(o.values, r[0]);
 				else for (let e of Object.keys(r[0])) o.values[e] = d(u.dims, r.map((t) => t[e]), t);
 			}
 			for (let { variants: e, base: n, spec: r } of o) {
 				let i = s(t), a = r.ownBackground ? u : l, o = i.values[ee(n)] ??= a.dims.length ? d(a.dims, a.bg.map((e) => b(e, n, r)), t) : b(a.bg[0], n, r);
-				e || (i.values[`--huet-relative-${r.property}`] = o, i.markers.add(`data-huet-color-${r.property}`));
+				r.property === "ring" && !r.ownBackground && (i.values["--huet-parent-background"] ??= d(l.dims, l.bg.map((e) => e.hex), t)), e || (i.values[`--huet-relative-${r.property}`] = o, r.property === "ring" && (i.values["--huet-relative-ring-offset"] = r.ownBackground ? "var(--huet-background)" : "var(--huet-parent-background)"), i.markers.add(`data-huet-color-${r.property}`));
 			}
-		}), e.removeAttribute("data-huet-error");
-		for (let [e, t] of a) f(e, t, r);
-		for (let e of l.keys()) a.has(e) || p(e);
-	}, E = (e) => !!e && e.includes("huet-"), D = (e) => {
-		if (e.type === "attributes") return E(e.oldValue) || E(e.target.getAttribute("class"));
-		for (let t of [e.addedNodes, e.removedNodes]) for (let e of t) if (e.nodeType === 1 && (e.matches(M) || e.querySelector(M))) return !0;
+		}), s(e).values["--huet-scrim"] = a.dark, e.removeAttribute("data-huet-error");
+		for (let [e, t] of o) f(e, t, r);
+		for (let e of l.keys()) o.has(e) || p(e);
+	}, D = (e) => !!e && e.includes("huet-"), O = (e) => {
+		if (e.type === "attributes") return D(e.oldValue) || D(e.target.getAttribute("class"));
+		for (let t of [e.addedNodes, e.removedNodes]) for (let e of t) if (e.nodeType === 1 && (e.matches(P) || e.querySelector(P))) return !0;
 		return !1;
-	}, O = e.ownerDocument.defaultView.MutationObserver, k = new O((e) => {
-		e.some(D) && T();
+	}, k = e.ownerDocument.defaultView.MutationObserver, A = new k((e) => {
+		e.some(O) && T();
 	});
 	try {
 		T();
 	} catch (t) {
 		for (let e of l.keys()) p(e);
-		throw e.removeAttribute("data-huet-error"), s === null ? e.removeAttribute("data-huet-root") : e.setAttribute("data-huet-root", s), N.delete(e), t;
+		throw e.removeAttribute("data-huet-error"), o === null ? e.removeAttribute("data-huet-root") : e.setAttribute("data-huet-root", o), F.delete(e), t;
 	}
-	return k.observe(e, {
+	return A.observe(e, {
 		subtree: !0,
 		childList: !0,
 		attributes: !0,
@@ -536,19 +458,19 @@ function V(e, n, r = {}) {
 		update(e, t = {}) {
 			if (c) throw Error("Cannot update a destroyed Huet mount");
 			let n = t.background ?? i;
-			o = a(e, { background: n }), i = n, v(), k.takeRecords().some(D) && (C = void 0), T(!0);
+			a = s(e, { background: n }), i = n, v(), A.takeRecords().some(O) && (C = void 0), T(!0);
 		},
 		destroy() {
 			if (!c) {
-				c = !0, k.disconnect();
+				c = !0, A.disconnect();
 				for (let e of l.keys()) p(e);
-				e.removeAttribute("data-huet-error"), s === null ? e.removeAttribute("data-huet-root") : e.setAttribute("data-huet-root", s), N.delete(e);
+				e.removeAttribute("data-huet-error"), o === null ? e.removeAttribute("data-huet-root") : e.setAttribute("data-huet-root", o), F.delete(e);
 			}
 		}
 	};
 }
 // src/core/shiki.ts
-var H = {
+var B = {
 	foreground: "var(--huet-foreground)",
 	background: "var(--huet-background)",
 	comment: "var(--huet-muted)",
@@ -563,7 +485,7 @@ var H = {
 	inserted: "var(--huet-green)",
 	deleted: "var(--huet-red)",
 	changed: "var(--huet-yellow)"
-}, U = (e) => `var(--huet-code-${e}, ${H[e]})`, W = {
+}, V = (e) => `var(--huet-code-${e}, ${B[e]})`, H = {
 	black: "var(--huet-muted)",
 	red: "var(--huet-red)",
 	green: "var(--huet-green)",
@@ -572,13 +494,13 @@ var H = {
 	magenta: "var(--huet-purple)",
 	cyan: "color-mix(in oklab, var(--huet-blue), var(--huet-green))",
 	white: "var(--huet-foreground)"
-}, re = Object.keys(W).flatMap((e) => {
+}, U = Object.keys(H).flatMap((e) => {
 	let t = e[0].toUpperCase() + e.slice(1);
 	return [`terminal.ansi${t}`, `terminal.ansiBright${t}`];
 });
-function ie(e) {
+function W(e) {
 	let t = {}, n = {};
-	return re.forEach((r, i) => {
+	return U.forEach((r, i) => {
 		let a = r.replace(/^terminal\.ansi(Bright)?/, "").toLowerCase(), o = `#ffff${(i + 1).toString(16).padStart(4, "0")}`;
 		n[o] = e(r, a), t[r] = o;
 	}), {
@@ -586,7 +508,7 @@ function ie(e) {
 		colorReplacements: n
 	};
 }
-var G = (e) => `var(--huet-code-ansi-${e}, ${W[e]})`, ae = [
+var G = (e) => `var(--huet-code-ansi-${e}, ${H[e]})`, le = [
 	[[
 		"comment",
 		"punctuation.definition.comment",
@@ -717,19 +639,19 @@ var G = (e) => `var(--huet-code-ansi-${e}, ${W[e]})`, ae = [
 		"underline"
 	]
 ];
-function oe({ name: e, from: t } = {}) {
-	let n = ie(t ? (e, n) => {
+function ue({ name: e, from: t } = {}) {
+	let n = W(t ? (e, n) => {
 		let r = t.colors?.[e];
 		return r ? X(r, t, `colors["${e}"]`) : G(n);
 	} : (e, t) => G(t));
 	return {
 		name: e ?? t?.name ?? "huet",
 		type: t?.type === "dark" ? "dark" : "light",
-		fg: U("foreground"),
-		bg: U("background"),
+		fg: V("foreground"),
+		bg: V("background"),
 		colors: {
-			"editor.foreground": U("foreground"),
-			"editor.background": U("background"),
+			"editor.foreground": V("foreground"),
+			"editor.background": V("background"),
 			...n.colors
 		},
 		colorReplacements: n.colorReplacements,
@@ -738,31 +660,31 @@ function oe({ name: e, from: t } = {}) {
 			settings: {
 				...e,
 				...e.foreground && { foreground: X(e.foreground, t, `tokenColors[${r}].foreground`) },
-				...e.background && { background: pe(e.background, t, `tokenColors[${r}].background`) }
+				...e.background && { background: _e(e.background, t, `tokenColors[${r}].background`) }
 			}
-		})) : ae.map(([e, t, n]) => ({
+		})) : le.map(([e, t, n]) => ({
 			scope: e,
 			settings: {
-				...t && { foreground: U(t) },
+				...t && { foreground: V(t) },
 				...n && { fontStyle: n }
 			}
 		}))
 	};
 }
-var se = .03;
-function K(t, n) {
-	let r = /^#(?:([\da-f]{3})([\da-f])?|([\da-f]{6})([\da-f]{2})?)$/i.exec(t);
-	if (!r) throw TypeError(`huetShikiTheme: from.${n} is "${t}"; only hex colors (#rgb, #rgba, #rrggbb, #rrggbbaa) can keep their hue`);
-	let i = `#${r[1] ?? r[3]}`, [, a, o] = e(i), [, s, c] = l(i), u = r[2] ? r[2] + r[2] : r[4], d = u ? parseInt(u, 16) / 255 : 1;
+var de = .03;
+function K(e, n) {
+	let r = /^#(?:([\da-f]{3})([\da-f])?|([\da-f]{6})([\da-f]{2})?)$/i.exec(e);
+	if (!r) throw TypeError(`huetShikiTheme: from.${n} is "${e}"; only hex colors (#rgb, #rgba, #rrggbb, #rrggbbaa) can keep their hue`);
+	let i = `#${r[1] ?? r[3]}`, [, a, o] = u(i), [, s, c] = t(i), l = r[2] ? r[2] + r[2] : r[4], d = l ? parseInt(l, 16) / 255 : 1;
 	return {
 		hex: i,
-		gray: Math.hypot(a, o) < se,
+		gray: Math.hypot(a, o) < de,
 		C: s,
 		H: c,
 		alpha: d
 	};
 }
-var q = ({ C: e, H: t, alpha: n }) => `${de(e, t)} ${+t.toFixed(2)}${n < 1 ? ` / ${+n.toFixed(3)}` : ""}`, ce = [15, 85], le = [
+var q = ({ C: e, H: t, alpha: n }) => `${he(e, t)} ${+t.toFixed(2)}${n < 1 ? ` / ${+n.toFixed(3)}` : ""}`, fe = [15, 85], pe = [
 	15,
 	30,
 	45,
@@ -770,27 +692,27 @@ var q = ({ C: e, H: t, alpha: n }) => `${de(e, t)} ${+t.toFixed(2)}${n < 1 ? ` /
 	75,
 	90
 ], J = /* @__PURE__ */ new Map();
-function ue(e) {
-	let t = Math.round(e * 100), r = J.get(t);
-	if (r) return r;
-	let i = 50, a = 0;
+function me(e) {
+	let t = Math.round(e * 100), n = J.get(t);
+	if (n) return n;
+	let r = 50, a = 0;
 	for (let t = 1; t < 100; t++) {
-		let r = n(t, e);
-		r > a && ([i, a] = [t, r]);
+		let n = i(t, e);
+		n > a && ([r, a] = [t, n]);
 	}
 	let o = [.../* @__PURE__ */ new Set([
 		0,
-		...le,
-		i,
+		...pe,
+		r,
 		100
-	])].sort((e, t) => e - t).map((t) => [t, t === 0 || t === 100 ? 0 : n(t, e)]);
-	return r = o.slice(1).map(([e, t], n) => {
+	])].sort((e, t) => e - t).map((t) => [t, t === 0 || t === 100 ? 0 : i(t, e)]);
+	return n = o.slice(1).map(([e, t], n) => {
 		let [r, i] = o[n], a = (t - i) / (e - r);
 		return [+a.toFixed(3), +(i - a * r).toFixed(2)];
-	}), J.set(t, r), r;
+	}), J.set(t, n), n;
 }
-function de(e, t) {
-	let n = +e.toFixed(2), r = ue(t).filter(([e, t]) => ce.some((r) => e * r + t < n));
+function he(e, t) {
+	let n = +e.toFixed(2), r = me(t).filter(([e, t]) => fe.some((r) => e * r + t < n));
 	return r.length ? `min(${n}, ${r.map(([e, t]) => `l * ${e} ${t < 0 ? "-" : "+"} ${Math.abs(t)}`).join(", ")})` : `${n}`;
 }
 var Y = /^(?:inherit|initial|unset|currentcolor|transparent|var\(.+\))$/i;
@@ -798,18 +720,18 @@ function X(e, t, n) {
 	if (Y.test(e)) return e;
 	let r = K(e, n);
 	if (!r.gray) return `lch(from var(--huet-code-lightness, var(--huet-muted)) l ${q(r)})`;
-	let { fg: i, bg: a } = fe(t), o = K(a, "editor.background").hex;
-	return s(o, r.hex) >= .8 * s(o, K(i, "editor.foreground").hex) ? U("foreground") : U("comment");
+	let { fg: i, bg: a } = ge(t), o = K(a, "editor.background").hex;
+	return l(o, r.hex) >= .8 * l(o, K(i, "editor.foreground").hex) ? V("foreground") : V("comment");
 }
-function fe(e) {
+function ge(e) {
 	let t = (e.tokenColors ?? e.settings ?? []).find((e) => !e.scope && !e.name)?.settings, n = e.type === "light";
 	return {
 		fg: e.fg ?? t?.foreground ?? e.colors?.["editor.foreground"] ?? (n ? "#333333" : "#bbbbbb"),
 		bg: e.bg ?? t?.background ?? e.colors?.["editor.background"] ?? (n ? "#fffffe" : "#1e1e1e")
 	};
 }
-function pe(e, t, n) {
-	return Y.test(e) ? e : `lch(from ${U("background")} l ${q(K(e, n))})`;
+function _e(e, t, n) {
+	return Y.test(e) ? e : `lch(from ${V("background")} l ${q(K(e, n))})`;
 }
 var Z = {
 	add: "huet-bg-green-20",
@@ -819,9 +741,9 @@ var Z = {
 	return Array.isArray(t) ? t.map(String) : typeof t == "string" ? t.split(/\s+/).filter(Boolean) : [];
 };
 function $(e, t) {
-	if (m(t)?.property !== "bg") throw TypeError(`huetShikiTransformer: ${e} must be a plain Huet background class like "huet-bg-5" or "huet-bg-green-10", got "${t}"`);
+	if (_(t)?.property !== "bg") throw TypeError(`huetShikiTransformer: ${e} must be a plain Huet background class like "huet-bg-5" or "huet-bg-green-10", got "${t}"`);
 }
-function me({ surface: e = "huet-bg-5", lines: t = {} } = {}) {
+function ve({ surface: e = "huet-bg-5", lines: t = {} } = {}) {
 	$("surface", e);
 	let n = t === !1 ? {} : {
 		...Z,
@@ -846,6 +768,6 @@ function me({ surface: e = "huet-bg-5", lines: t = {} } = {}) {
 		}
 	};
 }
-export { f as amounts, W as ansiColors, o as checkTheme, _ as classes, H as codeRoles, i as colorModels, Z as defaultLineSurfaces, r as hues, oe as huetShikiTheme, me as huetShikiTransformer, x as isHuetClass, V as mountTheme, te as themeCss, u as themes, k as validateClasses };
+export { S as amounts, H as ansiColors, c as checkTheme, g as classes, B as codeRoles, o as colorModels, Z as defaultLineSurfaces, a as hues, ue as huetShikiTheme, ve as huetShikiTransformer, y as isHuetClass, ce as mountTheme, h as scrimOpacities, ne as solidAmount, re as solidClass, D as themeCss, w as themes, N as validateClasses };
 
 //# sourceMappingURL=index.js.map

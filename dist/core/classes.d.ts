@@ -7,11 +7,20 @@ export declare const amounts: readonly [0, 5, 10, 20, 30, 40, 50, 60, 70, 80, 90
 export type Amount = (typeof amounts)[number];
 export declare const rampNames: readonly ["gray", "red", "yellow", "green", "blue", "purple", "white"];
 export type RampName = (typeof rampNames)[number];
-export type ColorProperty = "bg" | "text" | "border" | "outline";
+/**
+ * What a class colors. `ring` sets Tailwind's `--tw-ring-color` and leaves the
+ * width to `ring-N`. `fill` and `stroke` are for SVG.
+ */
+export declare const colorProperties: readonly ["bg", "text", "border", "outline", "ring", "fill", "stroke"];
+export type ColorProperty = (typeof colorProperties)[number];
 type ReferenceProperty = ColorProperty | `bg/${Exclude<ColorProperty, "bg">}`;
 export type RelativeClass = `huet-${ReferenceProperty}-${Amount | `${RampName}-${Amount}`}`;
+/** Opacities `huet-scrim/N` takes. `huet-scrim` alone is 50. */
+export declare const scrimOpacities: readonly [0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80, 85, 90, 95, 100];
+/** An overlay such as a dialog's backdrop: the theme's darkest color, see-through, not tracked as a background. */
+export type ScrimClass = "huet-scrim" | `huet-scrim/${(typeof scrimOpacities)[number]}`;
 /** Explicit-amount classes also take Tailwind variants: `hover:huet-bg-20`, `md:focus:huet-text-80`. */
-export type HuetClass = LegacyClass | RelativeClass | `${string}:${RelativeClass}`;
+export type HuetClass = LegacyClass | ScrimClass | RelativeClass | `${string}:${RelativeClass}`;
 export interface ColorClass {
     property: ColorProperty;
     ownBackground: boolean;
@@ -24,7 +33,7 @@ export declare function parseColorClass(value: string): ColorClass | undefined;
  * scripts/tailwind-utilities.mjs uses the same formula.
  */
 export declare function stateKey({ ramp, amount }: ColorClass): number;
-/** The custom property mountTheme writes for a text, border or outline class. */
+/** The custom property mountTheme writes for a class other than a background. */
 export declare function classVariable(base: string): string;
 export declare const classes: readonly HuetClass[];
 export interface ClassToken {
@@ -36,6 +45,22 @@ export interface ClassToken {
 /** Split Tailwind variants (`hover:`, `[&>svg]:`, `data-[x=y]:`) and `!` from a class. */
 export declare function parseClassToken(name: string): ClassToken;
 export declare function isHuetClass(value: string): value is HuetClass;
-/** Check a literal class list; unrelated layout classes are allowed. */
-export declare function validateClasses(value: string): string[];
+/**
+ * The property a class without variants colors, or undefined if it isn't a Huet class.
+ * A scrim paints a background, so it conflicts with background classes.
+ */
+export declare const propertyOf: (name: string) => ColorProperty | undefined;
+/** A Tailwind opacity modifier as a percentage: `50`, `[.5]`, `[50%]`. Undefined for variables such as `(--alpha)`. */
+export declare function opacityOf(modifier: string): number | undefined;
+/**
+ * Finds the solid class to write instead of a translucent one, or undefined if
+ * it can't. It needs the color solver, which this module doesn't load: see
+ * `solidClass` in solid.ts.
+ */
+export type Solid = (name: string) => string | undefined;
+/**
+ * `validateClasses` without the color solver: `solid` works out what to write
+ * instead of an opacity modifier. Use `validateClasses` from solid.ts.
+ */
+export declare function classErrors(value: string, solid: Solid): string[];
 export {};
