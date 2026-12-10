@@ -1,5 +1,6 @@
 import React, { memo, useCallback, useRef, useState } from "react";
-import { checkTheme, colorModels, type ColorModel, type RecolorSettings, type Theme } from "huet";
+import { checkTheme, colorModels, type ColorModel, type HueRampSettings, type RecolorSettings, type Theme } from "huet";
+import { defaultHueRamp } from "huet/internal";
 
 import { useThemeConfigurator } from "../context";
 import BackgroundSlider from "./BackgroundSlider";
@@ -152,6 +153,74 @@ const SignalSettings = memo(function SignalSettings({
   );
 });
 
+/** A labeled slider with a number field beside it, for a setting measured in APCA lightness contrast (Lc). */
+function LcSetting({
+  label,
+  value,
+  onChange,
+  min,
+  max,
+}: {
+  label: string;
+  value: number;
+  onChange: (value: number) => void;
+  min: number;
+  max: number;
+}) {
+  return (
+    <div className="hc:flex hc:flex-col hc:gap-[.25em]">
+      <span>{label}</span>
+      <div className="hc:flex hc:items-center hc:gap-[.75em]">
+        <Slider label={label} min={min} max={max} value={value} onValueChange={onChange} />
+        <NumberField label={label} min={min} max={max} value={value} onValueChange={onChange} />
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Experimental: places hues on a ramp through each hue's own color (the
+ * theme's `hueRamp`). Off leaves the theme without the field, so hues use
+ * signal lightness as before.
+ */
+function PunchyHues({ theme, edit }: { theme: Theme; edit: (changes: Partial<Theme>) => void }) {
+  const isOn = theme.hueRamp !== undefined;
+  const settings = { ...defaultHueRamp, ...theme.hueRamp };
+  const set = (changes: HueRampSettings) => edit({ hueRamp: { ...theme.hueRamp, ...changes } });
+  return (
+    <div className="hc:flex hc:flex-col hc:gap-[.5em]">
+      <Switch label="Punchy hues" checked={isOn} onCheckedChange={(on) => edit({ hueRamp: on ? {} : undefined })} />
+      {isOn && (
+        <>
+          <p className="huet-text-60 hc:text-[.875em]">
+            Each hue keeps its own color as a fill. Its text and borders start from that fill. Signal lightness
+            isn’t used.
+          </p>
+          <LcSetting
+            label="Fills stand off their background by (Lc)"
+            min={0}
+            max={45}
+            value={settings.standOff}
+            onChange={(standOff) => set({ standOff })}
+          />
+          <LcSetting
+            label="Hue text and borders read at (Lc)"
+            min={30}
+            max={90}
+            value={settings.textContrast}
+            onChange={(textContrast) => set({ textContrast })}
+          />
+          <Switch
+            label="Keep hues between the base colors"
+            checked={settings.withinNeutral}
+            onCheckedChange={(withinNeutral) => set({ withinNeutral })}
+          />
+        </>
+      )}
+    </div>
+  );
+}
+
 /** A switch for theming images or SVGs, with tint and strength behind "⋯". Off is strength 0. */
 const Recoloring = memo(function Recoloring({
   label,
@@ -245,8 +314,9 @@ export default function EditTheme() {
           </p>
         )}
       </Section>
-      <Section title="Hues" actions={<SignalSettings signalLightness={theme.signalLightness} edit={edit} />}>
-        <Hues colors={theme.colors} onChange={editColors} />
+      <Section title="Hues" actions={!theme.hueRamp && <SignalSettings signalLightness={theme.signalLightness} edit={edit} />}>
+        <Hues colors={theme.colors} onChange={editColors} withLightness={theme.hueRamp !== undefined} />
+        <PunchyHues theme={theme} edit={edit} />
       </Section>
       {Object.keys(pageColors).length > 0 && (
         <Section title="Page colors">

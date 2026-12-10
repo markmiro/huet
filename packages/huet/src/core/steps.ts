@@ -1,5 +1,6 @@
 import chroma from "chroma-js";
 import { fromOklab, lightness, luminance, mix, rgb, textEnd, toOklab } from "./color";
+import { hueSolver, type HueRampSettings } from "./hueRamp";
 
 /*
   The solver behind explicit amounts: `huet-bg-25`, `huet-text-red-100`,
@@ -24,6 +25,9 @@ export interface Surface extends Shade {
   /** The root background that contrast below 1 fades toward. */
   readonly origin: string;
 }
+
+/** What a hue step colors: a background, or text, a border or an outline. Only themes with `hueRamp` tell them apart. */
+export type StepUse = "fill" | "ink";
 
 /** `gray` (the neutral ramp, the default), a hue, or `white`. */
 export type StepRamp = "gray" | "red" | "yellow" | "green" | "blue" | "purple" | "white";
@@ -94,9 +98,11 @@ export interface StepOptions {
   contrast?: number;
   /** Where hue steps aim on light and dark backgrounds. */
   signalLightness?: { onLight: number; onDark: number };
+  /** Experimental: place hues on a ramp through each hue's own color. See `HueRampSettings`. */
+  hueRamp?: HueRampSettings;
 }
 
-export function stepper({ neutral, colorModel, colors, contrast = 1, signalLightness = defaultSignalLightness }: StepOptions) {
+export function stepper({ neutral, colorModel, colors, contrast = 1, signalLightness = defaultSignalLightness, hueRamp }: StepOptions) {
   if (!Number.isFinite(contrast) || contrast < 0 || contrast > 2)
     throw new RangeError("contrast must be between 0 and 2");
   const dark = neutral[0], light = neutral[neutral.length - 1];
@@ -180,8 +186,13 @@ export function stepper({ neutral, colorModel, colors, contrast = 1, signalLight
     return shadeOfHex(fromOklab([L, rampA + (a - rampA) * keep, rampB + (b - rampB) * keep]));
   };
 
+  const placed = hueRamp && hueSolver(colors, ends[0], ends[1], hueRamp);
+
   /** A step toward the hue's anchor, on the same side as the neutral ramp's text end. */
-  const hueStep = (parent: Shade, hue: string, amount: number): Shade => {
+  const hueStep = (parent: Shade, hue: string, amount: number, use: StepUse): Shade => {
+    // With `hueRamp`, full strength is the hue's own fill or ink on this parent.
+    if (placed)
+      return shadeOfHex(mixSignal(parent.hex, use === "ink" ? placed.ink(hue, parent.hex) : placed.fill(hue, parent.hex), amount));
     const [darkHex, lightHex] = ends;
     const lighter = textEnd(parent.hex, darkHex, lightHex) === lightHex;
     const [anchorL, a, b] = toOklab(anchorOf(hue, lighter));
@@ -214,11 +225,11 @@ export function stepper({ neutral, colorModel, colors, contrast = 1, signalLight
   const whiteStep = (parent: Shade): Shade => shadeOf(white((parent.L - startL) / (endL - startL)));
 
   /** A step at full strength scale `multiplier`. */
-  const solve = (parent: Shade, amount: number, ramp: StepRamp, multiplier: number): Shade => {
+  const solve = (parent: Shade, amount: number, ramp: StepRamp, multiplier: number, use: StepUse): Shade => {
     if (ramp === "white") return whiteStep(parent);
     const fraction = Math.max(0, Math.min(1, (amount / 100) * multiplier));
     if (fraction === 0) return parent;
-    return ramp === "gray" ? neutralStep(parent, fraction) : hueStep(parent, ramp, fraction);
+    return ramp === "gray" ? neutralStep(parent, fraction) : hueStep(parent, ramp, fraction, use);
   };
 
   const surfaceOf = (hex: string): Surface => {
@@ -241,14 +252,14 @@ export function stepper({ neutral, colorModel, colors, contrast = 1, signalLight
       return { ...shadeOfHex(shown(parent, full)), full: fullShade, origin: parent.origin };
     },
     /** The color `amount` (0–100) away from `parent`, scaled by the theme's contrast. */
-    step(parent: Surface, amount: number, ramp: StepRamp = "gray"): Surface {
+    step(parent: Surface, amount: number, ramp: StepRamp = "gray", use: StepUse = "fill"): Surface {
       if (contrast >= 1) {
-        const shade = solve(parent, amount, ramp, contrast);
+        const shade = solve(parent, amount, ramp, contrast, use);
         return { ...shade, full: shade, origin: parent.origin };
       }
       // Below 1, step at full contrast, then fade toward the root background.
       // Parents and children fade together, so they keep their light/dark sides.
-      const full = solve(parent.full, amount, ramp, 1);
+      const full = solve(parent.full, amount, ramp, 1, use);
       return { ...shadeOfHex(fade(parent.origin, full.hex, contrast)), full, origin: parent.origin };
     },
   };

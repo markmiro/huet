@@ -225,6 +225,18 @@ export function writeRgbFromOklab(out: Float32Array, offset: number, L: number, 
   out[offset + 1] = clamp(gamma(linearG));
   out[offset + 2] = clamp(gamma(linearB));
 }
+/** The most OKLCH chroma an sRGB color of OKLab lightness `L` and hue `h` (radians) can have. */
+export function maxChroma(L: number, h: number): number {
+  const a = Math.cos(h), b = Math.sin(h);
+  let low = 0, high = 0.5;
+  for (let i = 0; i < 20; i++) {
+    const mid = (low + high) / 2;
+    linearFromOklab(L, a * mid, b * mid);
+    if (fits()) low = mid;
+    else high = mid;
+  }
+  return low;
+}
 const hexBytes = Array.from({ length: 256 }, (_, i) => i.toString(16).padStart(2, "0"));
 /** `fromOklab` as the 24 bits of its hex, for colors that are measured rather than shown. */
 export function bitsFromOklab(L: number, a: number, b: number): number {

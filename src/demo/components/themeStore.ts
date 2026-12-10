@@ -42,6 +42,11 @@ function get() {
   return (current ??= load());
 }
 
+/** The demo's saved theme, background and theme list, for page scripts. */
+export function getDemoTheme(): DemoTheme {
+  return get();
+}
+
 export function setDemoTheme(changes: Partial<DemoTheme>) {
   current = { ...get(), ...changes };
   localStorage.setItem(storageKey, JSON.stringify(current));

@@ -8,11 +8,16 @@ import { Button } from "./ui/button";
 import { NumberField } from "./ui/number-field";
 import { Slider } from "./ui/slider";
 
+// OKLCH lightness the slider covers. Past either end sRGB has almost no color left.
+const minLightness = 0.15;
+const maxLightness = 0.97;
+
 /**
  * Hue and saturation sliders for one color, in OKLCH at the color's own
  * lightness. Saturation is a share of the most vivid color sRGB has at that
- * hue and lightness, so 100% is always as vivid as it gets. `onReset`, when
- * given, shows a Default button.
+ * hue and lightness, so 100% is always as vivid as it gets. `withLightness`
+ * adds a lightness slider, for colors that are shown as given: a yellow is
+ * only bright when it's light. `onReset`, when given, shows a Default button.
  */
 export function ColorEditor({
   name,
@@ -20,16 +25,19 @@ export function ColorEditor({
   onChange,
   onReset,
   onClose,
+  withLightness,
 }: {
   name: string;
   color: string;
   onChange: (color: string) => void;
   onReset?: () => void;
   onClose: () => void;
+  withLightness?: boolean;
 }) {
   const [lsh, setLsh] = useDraggedColor(color, onChange, (c, previous?: Lsh) => toLsh(c, previous?.h), fromLsh);
   const hueTrack = gradient((t) => fromLsh({ ...lsh, h: t * 360 }));
   const saturationTrack = gradient((t) => fromLsh({ ...lsh, s: t }), 6);
+  const lightnessTrack = gradient((t) => fromLsh({ ...lsh, l: minLightness + t * (maxLightness - minLightness) }));
   return (
     <div className="hc:grid hc:grid-cols-[5.5em_1fr_auto] hc:items-center hc:gap-x-[.75em] hc:gap-y-[.5em]">
       <span>Hue</span>
@@ -69,6 +77,31 @@ export function ColorEditor({
         value={Math.round(lsh.s * 100)}
         onValueChange={(percent) => setLsh({ ...lsh, s: Math.max(0, Math.min(100, percent)) / 100 })}
       />
+      {withLightness && (
+        <>
+          <span>Lightness</span>
+          <Slider
+            label={`${name} lightness`}
+            min={minLightness}
+            max={maxLightness}
+            step={0.01}
+            value={Math.min(maxLightness, Math.max(minLightness, lsh.l))}
+            onValueChange={(l) => setLsh({ ...lsh, l })}
+            track={lightnessTrack}
+            thumbColor={fromLsh(lsh)}
+          />
+          <NumberField
+            label={`${name} lightness`}
+            min={minLightness * 100}
+            max={maxLightness * 100}
+            suffix="%"
+            value={Math.round(lsh.l * 100)}
+            onValueChange={(percent) =>
+              setLsh({ ...lsh, l: Math.max(minLightness, Math.min(maxLightness, percent / 100)) })
+            }
+          />
+        </>
+      )}
       <span className="hc:col-span-3 hc:flex hc:items-center hc:gap-[.5em] hc:pt-[.25em]">
         <HexInput label={`${name} hex`} color={fromLsh(lsh)} onChange={(next) => setLsh(toLsh(next, lsh.h))} />
         <span className="hc:grow" />
