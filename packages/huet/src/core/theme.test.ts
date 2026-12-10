@@ -5,7 +5,8 @@ import {
   apca, apcaBackground, apcaFromY, apcaY, apcaYOfBits, bitsFromOklab, contrast, hexOfBits, lcOn, lightness,
   luminanceOfBits, textEnd, toOklab, fromOklab, mix, luminance,
 } from "./color";
-import { classes, validateClasses, isHuetClass, parseColorClass, stateKey, classVariable } from "./classes";
+import { classes, isHuetClass, parseColorClass, stateKey, classVariable, scrimOpacities } from "./classes";
+import { validateClasses, solidAmount, solidClass } from "./solid";
 import { readFileSync } from "node:fs";
 import { compile } from "@tailwindcss/node";
 import { themes } from "./themes";
@@ -311,19 +312,91 @@ describe("static classes and Tailwind", () => {
     // Other color utilities may use Huet tokens, with opacity too.
     expect(validateClasses("text-huet-blue/50 border-huet-border fill-huet-red bg-red-500 bg-[#fff]")).toEqual([]);
   });
+  it("has ring, fill and stroke properties, each with a bg/ form and its own conflicts", () => {
+    for (const name of ["huet-ring-60", "focus-visible:huet-ring-blue-80", "huet-bg/ring-30", "huet-fill-60", "[&_svg]:huet-bg/fill-80",
+      "huet-stroke-red-100", "data-[state=open]:huet-bg/stroke-40"])
+      expect(isHuetClass(name), name).toBe(true);
+    expect(parseColorClass("huet-bg/ring-red-60")).toEqual({ property: "ring", ownBackground: true, ramp: "red", amount: 60 });
+    expect(validateClasses("huet-ring-30 focus-visible:huet-ring-60 huet-fill-60 huet-stroke-30 huet-text-100 ring-2")).toEqual([]);
+    expect(validateClasses("huet-ring-30 huet-bg/ring-60")).toEqual(["Use one Huet ring class per element: huet-ring-30 and huet-bg/ring-60 conflict"]);
+    expect(validateClasses("hover:huet-fill-30 hover:huet-fill-red-60")).toEqual([
+      'Use one Huet fill class per variant: hover:huet-fill-30 and hover:huet-fill-red-60 both apply on "hover:"']);
+    expect(validateClasses("huet-stroke-25")).toEqual([
+      'Huet amounts are 0, 5, 10, 20, 30, 40, 50, 60, 70, 80, 90, 95, 100: huet-stroke-25. Use "huet-stroke-20" or "huet-stroke-30".']);
+  });
+  it("suggests the solid amount that looks like a translucent class, from the solver", () => {
+    // Close to amount × opacity, since amounts are equal steps in L*.
+    expect(solidAmount(20, 50)).toBe(10);
+    expect(solidAmount(100, 50)).toBe(50);
+    expect(solidAmount(60, 30)).toBe(20);
+    expect(solidAmount(100, 90)).toBe(90);
+    expect(solidAmount(100, 100)).toBe(100);
+    expect(solidAmount(100, 0)).toBe(0);
+    // The match depends on the page: on a dark page alone, blue-20/50 is closest to blue-5.
+    expect(solidAmount(20, 50, "blue", { backgrounds: [0] })).toBe(5);
+    expect(solidAmount(20, 50, "blue", { theme: themes.Blueprint, backgrounds: [0] })).toBe(10);
+    // Check the match against compositing by hand: half of 90 over white, in sRGB.
+    const theme = resolveTheme(themes.Base);
+    const gray = Math.round((parseInt(theme.step(theme.root, 90).hex.slice(1, 3), 16) + 255) / 2).toString(16);
+    const translucent = lightness(`#${gray}${gray}${gray}`);
+    const gap = (amount: number) => Math.abs(lightness(theme.step(theme.root, amount).hex) - translucent);
+    const solid = solidAmount(90, 50, undefined, { backgrounds: [1] });
+    for (const amount of [30, 40, 50, 60]) expect(gap(solid), `${solid} vs ${amount}`).toBeLessThanOrEqual(gap(amount));
+    expect(() => solidAmount(25, 50)).toThrow("amount must be one of 0, 5, 10");
+    expect(() => solidAmount(20, 150)).toThrow("opacity is a percentage from 0 to 100");
+
+    expect(solidClass("hover:huet-bg-20/50")).toBe("hover:huet-bg-10");
+    expect(solidClass("focus-visible:huet-ring-60/50")).toBe("focus-visible:huet-ring-30");
+    expect(solidClass("aria-invalid:huet-ring-red-60/[.2]")).toBe("aria-invalid:huet-ring-red-10");
+    expect(solidClass("huet-bg/text-100/[50%]")).toBe("huet-bg/text-50");
+    expect(solidClass("huet-bg-20/50!")).toBe("huet-bg-10!");
+    // The white ramp has one color per background, so its match is a neutral amount.
+    expect(solidClass("huet-text-white-100/50")).toMatch(/^huet-text-\d+$/);
+    for (const name of ["huet-bg-20", "huet-bg-20/(--alpha)", "bg-muted/50", "huet-muted/50"])
+      expect(() => solidClass(name), name).toThrow("expected a Huet color class with a numeric opacity modifier");
+
+    const [message] = validateClasses("focus-visible:huet-ring-60/50");
+    expect(message).toBe('Huet classes don\'t take opacity modifiers: focus-visible:huet-ring-60/50. A see-through color no longer has the contrast Huet chose for it. Use "focus-visible:huet-ring-30", the solid amount that looks most like it on light and dark page backgrounds.');
+    expect(validateClasses("huet-bg-60/(--alpha)")[0]).toContain('Write the opacity as a number to get one in this message, e.g. "huet-bg-60/50", or use a lower amount, e.g. "huet-bg-30"');
+    expect(validateClasses("hover:huet-muted/50")[0]).toContain('Use an explicit amount instead, which takes no opacity either, e.g. "hover:huet-text-60"');
+  });
+  it("paints scrims, which aren't tracked backgrounds, and rejects black overlays Huet's palette drops", () => {
+    for (const name of ["huet-scrim", "huet-scrim/0", "huet-scrim/50", "huet-scrim/85", "huet-scrim/100"])
+      expect(isHuetClass(name), name).toBe(true);
+    expect(isHuetClass("md:huet-scrim/50")).toBe(false);
+    expect(validateClasses("fixed inset-0 z-50 huet-scrim/50 data-[state=open]:animate-in")).toEqual([]);
+    expect(validateClasses("huet-scrim/37")).toEqual([
+      'Scrims are "huet-scrim" (50% opacity) or "huet-scrim/OPACITY", with OPACITY a multiple of 5 from 0 to 100: huet-scrim/37. Use "huet-scrim/35".']);
+    expect(validateClasses("huet-scrim/[.8]")[0]).toContain('Use "huet-scrim/80"');
+    expect(validateClasses("huet-scrim-50")[0]).toContain('Use "huet-scrim/50"');
+    expect(validateClasses("dark:huet-scrim/80")).toEqual([
+      'Scrims take no Tailwind variants: dark:huet-scrim/80. huet-scrim is plain CSS in styles.css, not a Tailwind utility, and it follows the theme in dark mode on its own. Use "huet-scrim/80" without "dark:".']);
+    // A scrim paints the element's background, so it can't share one.
+    expect(validateClasses("huet-scrim huet-bg-20")).toEqual(["Use one Huet background class per element: huet-scrim and huet-bg-20 conflict"]);
+    expect(validateClasses("bg-black/50")).toEqual([
+      'Translucent black backgrounds are overlays, and huet/tailwind.css removes Tailwind\'s palette, so bg-black/50 paints nothing. Use "huet-scrim/50" instead: the theme\'s darkest color at that opacity, without variants. Huet doesn\'t track a scrim as a background, so put the dialog or sheet beside it, not inside it.']);
+    expect(validateClasses("dark:bg-black/[.8]")[0]).toContain('Use "huet-scrim/80"');
+    const css = readFileSync(new URL("./styles.css", import.meta.url), "utf8");
+    expect(css).toContain(".huet-scrim { background-color: color-mix(in srgb, var(--huet-scrim) 50%, transparent); }");
+    for (const opacity of scrimOpacities)
+      expect(css).toContain(`.huet-scrim\\/${opacity} { background-color: color-mix(in srgb, var(--huet-scrim) ${opacity}%, transparent); }`);
+  });
   it("ships a Tailwind utility for every explicit-amount class", () => {
     const css = readFileSync(new URL("./tailwind-utilities.css", import.meta.url), "utf8");
     const utilities = new Map([...css.matchAll(/^@utility (\S+) \{ (.+) \}$/gm)].map((x) => [x[1].replace("\\/", "/"), x[2]]));
     const relative = classes.filter((x) => parseColorClass(x));
     expect(utilities.size).toBe(relative.length);
-    const properties = { text: "color", border: "border-color", outline: "outline-color" } as const;
+    const properties = { text: "color", border: "border-color", outline: "outline-color", ring: "--tw-ring-color", fill: "fill", stroke: "stroke" } as const;
     const keys = new Set<number>();
     for (const name of relative) {
       const spec = parseColorClass(name)!;
       if (spec.property === "bg") keys.add(stateKey(spec));
+      // A ring's offset gap takes the background the ring is measured against.
+      const offset = spec.property !== "ring" ? ""
+        : ` --tw-ring-offset-color: var(${spec.ownBackground ? "--huet-background" : "--huet-parent-background"});`;
       expect(utilities.get(name), `${name}: run pnpm --filter huet generate`).toBe(spec.property === "bg"
         ? `--huet-state: ${stateKey(spec)};`
-        : `${properties[spec.property]}: var(${classVariable(name)});`);
+        : `${properties[spec.property]}: var(${classVariable(name)});${offset}`);
     }
     // Every background class selects a different state.
     expect(keys.size).toBe(relative.filter((x) => parseColorClass(x)!.property === "bg").length);
@@ -344,6 +417,12 @@ describe("static classes and Tailwind", () => {
       "huet-text-60",
       "focus-visible:huet-bg/outline-80",
       "huet-bg-20/50",
+      "focus-visible:huet-ring-blue-60",
+      "huet-bg/ring-30",
+      "[&_svg]:huet-bg/fill-80",
+      "huet-stroke-60",
+      "huet-scrim/50",
+      "bg-black/50",
     ]);
     expect(css).toContain(".p-4");
     expect(css).toMatch(/\.hover\\:huet-bg-blue-20:hover \{\s*--huet-state: 525;/);
@@ -351,6 +430,13 @@ describe("static classes and Tailwind", () => {
     expect(css).toMatch(/\.focus-visible\\:huet-bg\\\/outline-80:focus-visible \{\s*outline-color: var\(--huet-bg-outline-80\);/);
     // Opacity modifiers produce nothing; validateClasses reports them.
     expect(css).not.toContain("huet-bg-20\\/50");
+    expect(css).toMatch(/\.focus-visible\\:huet-ring-blue-60:focus-visible \{\s*--tw-ring-color: var\(--huet-ring-blue-60\);\s*--tw-ring-offset-color: var\(--huet-parent-background\);/);
+    expect(css).toMatch(/\.huet-bg\\\/ring-30 \{\s*--tw-ring-color: var\(--huet-bg-ring-30\);\s*--tw-ring-offset-color: var\(--huet-background\);/);
+    expect(css).toMatch(/\.\\\[\\&_svg\\\]\\:huet-bg\\\/fill-80 svg \{\s*fill: var\(--huet-bg-fill-80\);/);
+    expect(css).toMatch(/\.huet-stroke-60 \{\s*stroke: var\(--huet-stroke-60\);/);
+    // Scrims come from styles.css; Tailwind's black is gone, so bg-black/50 paints nothing.
+    expect(css).toMatch(/\.huet-scrim\\\/50 \{[^}]*color-mix\(in srgb, var\(--huet-scrim\) 50%, transparent\)/);
+    expect(css).not.toContain(".bg-black");
     expect(css).toContain(".flex");
     expect(css).toContain("color: var(--huet-foreground)");
     expect(css).toContain("hover\\:text-huet-blue");

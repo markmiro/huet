@@ -417,6 +417,318 @@
 @utility huet-outline-white-90 { outline-color: var(--huet-outline-white-90); }
 @utility huet-outline-white-95 { outline-color: var(--huet-outline-white-95); }
 @utility huet-outline-white-100 { outline-color: var(--huet-outline-white-100); }
+@utility huet-ring-0 { --tw-ring-color: var(--huet-ring-0); --tw-ring-offset-color: var(--huet-parent-background); }
+@utility huet-ring-5 { --tw-ring-color: var(--huet-ring-5); --tw-ring-offset-color: var(--huet-parent-background); }
+@utility huet-ring-10 { --tw-ring-color: var(--huet-ring-10); --tw-ring-offset-color: var(--huet-parent-background); }
+@utility huet-ring-20 { --tw-ring-color: var(--huet-ring-20); --tw-ring-offset-color: var(--huet-parent-background); }
+@utility huet-ring-30 { --tw-ring-color: var(--huet-ring-30); --tw-ring-offset-color: var(--huet-parent-background); }
+@utility huet-ring-40 { --tw-ring-color: var(--huet-ring-40); --tw-ring-offset-color: var(--huet-parent-background); }
+@utility huet-ring-50 { --tw-ring-color: var(--huet-ring-50); --tw-ring-offset-color: var(--huet-parent-background); }
+@utility huet-ring-60 { --tw-ring-color: var(--huet-ring-60); --tw-ring-offset-color: var(--huet-parent-background); }
+@utility huet-ring-70 { --tw-ring-color: var(--huet-ring-70); --tw-ring-offset-color: var(--huet-parent-background); }
+@utility huet-ring-80 { --tw-ring-color: var(--huet-ring-80); --tw-ring-offset-color: var(--huet-parent-background); }
+@utility huet-ring-90 { --tw-ring-color: var(--huet-ring-90); --tw-ring-offset-color: var(--huet-parent-background); }
+@utility huet-ring-95 { --tw-ring-color: var(--huet-ring-95); --tw-ring-offset-color: var(--huet-parent-background); }
+@utility huet-ring-100 { --tw-ring-color: var(--huet-ring-100); --tw-ring-offset-color: var(--huet-parent-background); }
+@utility huet-ring-gray-0 { --tw-ring-color: var(--huet-ring-gray-0); --tw-ring-offset-color: var(--huet-parent-background); }
+@utility huet-ring-gray-5 { --tw-ring-color: var(--huet-ring-gray-5); --tw-ring-offset-color: var(--huet-parent-background); }
+@utility huet-ring-gray-10 { --tw-ring-color: var(--huet-ring-gray-10); --tw-ring-offset-color: var(--huet-parent-background); }
+@utility huet-ring-gray-20 { --tw-ring-color: var(--huet-ring-gray-20); --tw-ring-offset-color: var(--huet-parent-background); }
+@utility huet-ring-gray-30 { --tw-ring-color: var(--huet-ring-gray-30); --tw-ring-offset-color: var(--huet-parent-background); }
+@utility huet-ring-gray-40 { --tw-ring-color: var(--huet-ring-gray-40); --tw-ring-offset-color: var(--huet-parent-background); }
+@utility huet-ring-gray-50 { --tw-ring-color: var(--huet-ring-gray-50); --tw-ring-offset-color: var(--huet-parent-background); }
+@utility huet-ring-gray-60 { --tw-ring-color: var(--huet-ring-gray-60); --tw-ring-offset-color: var(--huet-parent-background); }
+@utility huet-ring-gray-70 { --tw-ring-color: var(--huet-ring-gray-70); --tw-ring-offset-color: var(--huet-parent-background); }
+@utility huet-ring-gray-80 { --tw-ring-color: var(--huet-ring-gray-80); --tw-ring-offset-color: var(--huet-parent-background); }
+@utility huet-ring-gray-90 { --tw-ring-color: var(--huet-ring-gray-90); --tw-ring-offset-color: var(--huet-parent-background); }
+@utility huet-ring-gray-95 { --tw-ring-color: var(--huet-ring-gray-95); --tw-ring-offset-color: var(--huet-parent-background); }
+@utility huet-ring-gray-100 { --tw-ring-color: var(--huet-ring-gray-100); --tw-ring-offset-color: var(--huet-parent-background); }
+@utility huet-ring-red-0 { --tw-ring-color: var(--huet-ring-red-0); --tw-ring-offset-color: var(--huet-parent-background); }
+@utility huet-ring-red-5 { --tw-ring-color: var(--huet-ring-red-5); --tw-ring-offset-color: var(--huet-parent-background); }
+@utility huet-ring-red-10 { --tw-ring-color: var(--huet-ring-red-10); --tw-ring-offset-color: var(--huet-parent-background); }
+@utility huet-ring-red-20 { --tw-ring-color: var(--huet-ring-red-20); --tw-ring-offset-color: var(--huet-parent-background); }
+@utility huet-ring-red-30 { --tw-ring-color: var(--huet-ring-red-30); --tw-ring-offset-color: var(--huet-parent-background); }
+@utility huet-ring-red-40 { --tw-ring-color: var(--huet-ring-red-40); --tw-ring-offset-color: var(--huet-parent-background); }
+@utility huet-ring-red-50 { --tw-ring-color: var(--huet-ring-red-50); --tw-ring-offset-color: var(--huet-parent-background); }
+@utility huet-ring-red-60 { --tw-ring-color: var(--huet-ring-red-60); --tw-ring-offset-color: var(--huet-parent-background); }
+@utility huet-ring-red-70 { --tw-ring-color: var(--huet-ring-red-70); --tw-ring-offset-color: var(--huet-parent-background); }
+@utility huet-ring-red-80 { --tw-ring-color: var(--huet-ring-red-80); --tw-ring-offset-color: var(--huet-parent-background); }
+@utility huet-ring-red-90 { --tw-ring-color: var(--huet-ring-red-90); --tw-ring-offset-color: var(--huet-parent-background); }
+@utility huet-ring-red-95 { --tw-ring-color: var(--huet-ring-red-95); --tw-ring-offset-color: var(--huet-parent-background); }
+@utility huet-ring-red-100 { --tw-ring-color: var(--huet-ring-red-100); --tw-ring-offset-color: var(--huet-parent-background); }
+@utility huet-ring-yellow-0 { --tw-ring-color: var(--huet-ring-yellow-0); --tw-ring-offset-color: var(--huet-parent-background); }
+@utility huet-ring-yellow-5 { --tw-ring-color: var(--huet-ring-yellow-5); --tw-ring-offset-color: var(--huet-parent-background); }
+@utility huet-ring-yellow-10 { --tw-ring-color: var(--huet-ring-yellow-10); --tw-ring-offset-color: var(--huet-parent-background); }
+@utility huet-ring-yellow-20 { --tw-ring-color: var(--huet-ring-yellow-20); --tw-ring-offset-color: var(--huet-parent-background); }
+@utility huet-ring-yellow-30 { --tw-ring-color: var(--huet-ring-yellow-30); --tw-ring-offset-color: var(--huet-parent-background); }
+@utility huet-ring-yellow-40 { --tw-ring-color: var(--huet-ring-yellow-40); --tw-ring-offset-color: var(--huet-parent-background); }
+@utility huet-ring-yellow-50 { --tw-ring-color: var(--huet-ring-yellow-50); --tw-ring-offset-color: var(--huet-parent-background); }
+@utility huet-ring-yellow-60 { --tw-ring-color: var(--huet-ring-yellow-60); --tw-ring-offset-color: var(--huet-parent-background); }
+@utility huet-ring-yellow-70 { --tw-ring-color: var(--huet-ring-yellow-70); --tw-ring-offset-color: var(--huet-parent-background); }
+@utility huet-ring-yellow-80 { --tw-ring-color: var(--huet-ring-yellow-80); --tw-ring-offset-color: var(--huet-parent-background); }
+@utility huet-ring-yellow-90 { --tw-ring-color: var(--huet-ring-yellow-90); --tw-ring-offset-color: var(--huet-parent-background); }
+@utility huet-ring-yellow-95 { --tw-ring-color: var(--huet-ring-yellow-95); --tw-ring-offset-color: var(--huet-parent-background); }
+@utility huet-ring-yellow-100 { --tw-ring-color: var(--huet-ring-yellow-100); --tw-ring-offset-color: var(--huet-parent-background); }
+@utility huet-ring-green-0 { --tw-ring-color: var(--huet-ring-green-0); --tw-ring-offset-color: var(--huet-parent-background); }
+@utility huet-ring-green-5 { --tw-ring-color: var(--huet-ring-green-5); --tw-ring-offset-color: var(--huet-parent-background); }
+@utility huet-ring-green-10 { --tw-ring-color: var(--huet-ring-green-10); --tw-ring-offset-color: var(--huet-parent-background); }
+@utility huet-ring-green-20 { --tw-ring-color: var(--huet-ring-green-20); --tw-ring-offset-color: var(--huet-parent-background); }
+@utility huet-ring-green-30 { --tw-ring-color: var(--huet-ring-green-30); --tw-ring-offset-color: var(--huet-parent-background); }
+@utility huet-ring-green-40 { --tw-ring-color: var(--huet-ring-green-40); --tw-ring-offset-color: var(--huet-parent-background); }
+@utility huet-ring-green-50 { --tw-ring-color: var(--huet-ring-green-50); --tw-ring-offset-color: var(--huet-parent-background); }
+@utility huet-ring-green-60 { --tw-ring-color: var(--huet-ring-green-60); --tw-ring-offset-color: var(--huet-parent-background); }
+@utility huet-ring-green-70 { --tw-ring-color: var(--huet-ring-green-70); --tw-ring-offset-color: var(--huet-parent-background); }
+@utility huet-ring-green-80 { --tw-ring-color: var(--huet-ring-green-80); --tw-ring-offset-color: var(--huet-parent-background); }
+@utility huet-ring-green-90 { --tw-ring-color: var(--huet-ring-green-90); --tw-ring-offset-color: var(--huet-parent-background); }
+@utility huet-ring-green-95 { --tw-ring-color: var(--huet-ring-green-95); --tw-ring-offset-color: var(--huet-parent-background); }
+@utility huet-ring-green-100 { --tw-ring-color: var(--huet-ring-green-100); --tw-ring-offset-color: var(--huet-parent-background); }
+@utility huet-ring-blue-0 { --tw-ring-color: var(--huet-ring-blue-0); --tw-ring-offset-color: var(--huet-parent-background); }
+@utility huet-ring-blue-5 { --tw-ring-color: var(--huet-ring-blue-5); --tw-ring-offset-color: var(--huet-parent-background); }
+@utility huet-ring-blue-10 { --tw-ring-color: var(--huet-ring-blue-10); --tw-ring-offset-color: var(--huet-parent-background); }
+@utility huet-ring-blue-20 { --tw-ring-color: var(--huet-ring-blue-20); --tw-ring-offset-color: var(--huet-parent-background); }
+@utility huet-ring-blue-30 { --tw-ring-color: var(--huet-ring-blue-30); --tw-ring-offset-color: var(--huet-parent-background); }
+@utility huet-ring-blue-40 { --tw-ring-color: var(--huet-ring-blue-40); --tw-ring-offset-color: var(--huet-parent-background); }
+@utility huet-ring-blue-50 { --tw-ring-color: var(--huet-ring-blue-50); --tw-ring-offset-color: var(--huet-parent-background); }
+@utility huet-ring-blue-60 { --tw-ring-color: var(--huet-ring-blue-60); --tw-ring-offset-color: var(--huet-parent-background); }
+@utility huet-ring-blue-70 { --tw-ring-color: var(--huet-ring-blue-70); --tw-ring-offset-color: var(--huet-parent-background); }
+@utility huet-ring-blue-80 { --tw-ring-color: var(--huet-ring-blue-80); --tw-ring-offset-color: var(--huet-parent-background); }
+@utility huet-ring-blue-90 { --tw-ring-color: var(--huet-ring-blue-90); --tw-ring-offset-color: var(--huet-parent-background); }
+@utility huet-ring-blue-95 { --tw-ring-color: var(--huet-ring-blue-95); --tw-ring-offset-color: var(--huet-parent-background); }
+@utility huet-ring-blue-100 { --tw-ring-color: var(--huet-ring-blue-100); --tw-ring-offset-color: var(--huet-parent-background); }
+@utility huet-ring-purple-0 { --tw-ring-color: var(--huet-ring-purple-0); --tw-ring-offset-color: var(--huet-parent-background); }
+@utility huet-ring-purple-5 { --tw-ring-color: var(--huet-ring-purple-5); --tw-ring-offset-color: var(--huet-parent-background); }
+@utility huet-ring-purple-10 { --tw-ring-color: var(--huet-ring-purple-10); --tw-ring-offset-color: var(--huet-parent-background); }
+@utility huet-ring-purple-20 { --tw-ring-color: var(--huet-ring-purple-20); --tw-ring-offset-color: var(--huet-parent-background); }
+@utility huet-ring-purple-30 { --tw-ring-color: var(--huet-ring-purple-30); --tw-ring-offset-color: var(--huet-parent-background); }
+@utility huet-ring-purple-40 { --tw-ring-color: var(--huet-ring-purple-40); --tw-ring-offset-color: var(--huet-parent-background); }
+@utility huet-ring-purple-50 { --tw-ring-color: var(--huet-ring-purple-50); --tw-ring-offset-color: var(--huet-parent-background); }
+@utility huet-ring-purple-60 { --tw-ring-color: var(--huet-ring-purple-60); --tw-ring-offset-color: var(--huet-parent-background); }
+@utility huet-ring-purple-70 { --tw-ring-color: var(--huet-ring-purple-70); --tw-ring-offset-color: var(--huet-parent-background); }
+@utility huet-ring-purple-80 { --tw-ring-color: var(--huet-ring-purple-80); --tw-ring-offset-color: var(--huet-parent-background); }
+@utility huet-ring-purple-90 { --tw-ring-color: var(--huet-ring-purple-90); --tw-ring-offset-color: var(--huet-parent-background); }
+@utility huet-ring-purple-95 { --tw-ring-color: var(--huet-ring-purple-95); --tw-ring-offset-color: var(--huet-parent-background); }
+@utility huet-ring-purple-100 { --tw-ring-color: var(--huet-ring-purple-100); --tw-ring-offset-color: var(--huet-parent-background); }
+@utility huet-ring-white-0 { --tw-ring-color: var(--huet-ring-white-0); --tw-ring-offset-color: var(--huet-parent-background); }
+@utility huet-ring-white-5 { --tw-ring-color: var(--huet-ring-white-5); --tw-ring-offset-color: var(--huet-parent-background); }
+@utility huet-ring-white-10 { --tw-ring-color: var(--huet-ring-white-10); --tw-ring-offset-color: var(--huet-parent-background); }
+@utility huet-ring-white-20 { --tw-ring-color: var(--huet-ring-white-20); --tw-ring-offset-color: var(--huet-parent-background); }
+@utility huet-ring-white-30 { --tw-ring-color: var(--huet-ring-white-30); --tw-ring-offset-color: var(--huet-parent-background); }
+@utility huet-ring-white-40 { --tw-ring-color: var(--huet-ring-white-40); --tw-ring-offset-color: var(--huet-parent-background); }
+@utility huet-ring-white-50 { --tw-ring-color: var(--huet-ring-white-50); --tw-ring-offset-color: var(--huet-parent-background); }
+@utility huet-ring-white-60 { --tw-ring-color: var(--huet-ring-white-60); --tw-ring-offset-color: var(--huet-parent-background); }
+@utility huet-ring-white-70 { --tw-ring-color: var(--huet-ring-white-70); --tw-ring-offset-color: var(--huet-parent-background); }
+@utility huet-ring-white-80 { --tw-ring-color: var(--huet-ring-white-80); --tw-ring-offset-color: var(--huet-parent-background); }
+@utility huet-ring-white-90 { --tw-ring-color: var(--huet-ring-white-90); --tw-ring-offset-color: var(--huet-parent-background); }
+@utility huet-ring-white-95 { --tw-ring-color: var(--huet-ring-white-95); --tw-ring-offset-color: var(--huet-parent-background); }
+@utility huet-ring-white-100 { --tw-ring-color: var(--huet-ring-white-100); --tw-ring-offset-color: var(--huet-parent-background); }
+@utility huet-fill-0 { fill: var(--huet-fill-0); }
+@utility huet-fill-5 { fill: var(--huet-fill-5); }
+@utility huet-fill-10 { fill: var(--huet-fill-10); }
+@utility huet-fill-20 { fill: var(--huet-fill-20); }
+@utility huet-fill-30 { fill: var(--huet-fill-30); }
+@utility huet-fill-40 { fill: var(--huet-fill-40); }
+@utility huet-fill-50 { fill: var(--huet-fill-50); }
+@utility huet-fill-60 { fill: var(--huet-fill-60); }
+@utility huet-fill-70 { fill: var(--huet-fill-70); }
+@utility huet-fill-80 { fill: var(--huet-fill-80); }
+@utility huet-fill-90 { fill: var(--huet-fill-90); }
+@utility huet-fill-95 { fill: var(--huet-fill-95); }
+@utility huet-fill-100 { fill: var(--huet-fill-100); }
+@utility huet-fill-gray-0 { fill: var(--huet-fill-gray-0); }
+@utility huet-fill-gray-5 { fill: var(--huet-fill-gray-5); }
+@utility huet-fill-gray-10 { fill: var(--huet-fill-gray-10); }
+@utility huet-fill-gray-20 { fill: var(--huet-fill-gray-20); }
+@utility huet-fill-gray-30 { fill: var(--huet-fill-gray-30); }
+@utility huet-fill-gray-40 { fill: var(--huet-fill-gray-40); }
+@utility huet-fill-gray-50 { fill: var(--huet-fill-gray-50); }
+@utility huet-fill-gray-60 { fill: var(--huet-fill-gray-60); }
+@utility huet-fill-gray-70 { fill: var(--huet-fill-gray-70); }
+@utility huet-fill-gray-80 { fill: var(--huet-fill-gray-80); }
+@utility huet-fill-gray-90 { fill: var(--huet-fill-gray-90); }
+@utility huet-fill-gray-95 { fill: var(--huet-fill-gray-95); }
+@utility huet-fill-gray-100 { fill: var(--huet-fill-gray-100); }
+@utility huet-fill-red-0 { fill: var(--huet-fill-red-0); }
+@utility huet-fill-red-5 { fill: var(--huet-fill-red-5); }
+@utility huet-fill-red-10 { fill: var(--huet-fill-red-10); }
+@utility huet-fill-red-20 { fill: var(--huet-fill-red-20); }
+@utility huet-fill-red-30 { fill: var(--huet-fill-red-30); }
+@utility huet-fill-red-40 { fill: var(--huet-fill-red-40); }
+@utility huet-fill-red-50 { fill: var(--huet-fill-red-50); }
+@utility huet-fill-red-60 { fill: var(--huet-fill-red-60); }
+@utility huet-fill-red-70 { fill: var(--huet-fill-red-70); }
+@utility huet-fill-red-80 { fill: var(--huet-fill-red-80); }
+@utility huet-fill-red-90 { fill: var(--huet-fill-red-90); }
+@utility huet-fill-red-95 { fill: var(--huet-fill-red-95); }
+@utility huet-fill-red-100 { fill: var(--huet-fill-red-100); }
+@utility huet-fill-yellow-0 { fill: var(--huet-fill-yellow-0); }
+@utility huet-fill-yellow-5 { fill: var(--huet-fill-yellow-5); }
+@utility huet-fill-yellow-10 { fill: var(--huet-fill-yellow-10); }
+@utility huet-fill-yellow-20 { fill: var(--huet-fill-yellow-20); }
+@utility huet-fill-yellow-30 { fill: var(--huet-fill-yellow-30); }
+@utility huet-fill-yellow-40 { fill: var(--huet-fill-yellow-40); }
+@utility huet-fill-yellow-50 { fill: var(--huet-fill-yellow-50); }
+@utility huet-fill-yellow-60 { fill: var(--huet-fill-yellow-60); }
+@utility huet-fill-yellow-70 { fill: var(--huet-fill-yellow-70); }
+@utility huet-fill-yellow-80 { fill: var(--huet-fill-yellow-80); }
+@utility huet-fill-yellow-90 { fill: var(--huet-fill-yellow-90); }
+@utility huet-fill-yellow-95 { fill: var(--huet-fill-yellow-95); }
+@utility huet-fill-yellow-100 { fill: var(--huet-fill-yellow-100); }
+@utility huet-fill-green-0 { fill: var(--huet-fill-green-0); }
+@utility huet-fill-green-5 { fill: var(--huet-fill-green-5); }
+@utility huet-fill-green-10 { fill: var(--huet-fill-green-10); }
+@utility huet-fill-green-20 { fill: var(--huet-fill-green-20); }
+@utility huet-fill-green-30 { fill: var(--huet-fill-green-30); }
+@utility huet-fill-green-40 { fill: var(--huet-fill-green-40); }
+@utility huet-fill-green-50 { fill: var(--huet-fill-green-50); }
+@utility huet-fill-green-60 { fill: var(--huet-fill-green-60); }
+@utility huet-fill-green-70 { fill: var(--huet-fill-green-70); }
+@utility huet-fill-green-80 { fill: var(--huet-fill-green-80); }
+@utility huet-fill-green-90 { fill: var(--huet-fill-green-90); }
+@utility huet-fill-green-95 { fill: var(--huet-fill-green-95); }
+@utility huet-fill-green-100 { fill: var(--huet-fill-green-100); }
+@utility huet-fill-blue-0 { fill: var(--huet-fill-blue-0); }
+@utility huet-fill-blue-5 { fill: var(--huet-fill-blue-5); }
+@utility huet-fill-blue-10 { fill: var(--huet-fill-blue-10); }
+@utility huet-fill-blue-20 { fill: var(--huet-fill-blue-20); }
+@utility huet-fill-blue-30 { fill: var(--huet-fill-blue-30); }
+@utility huet-fill-blue-40 { fill: var(--huet-fill-blue-40); }
+@utility huet-fill-blue-50 { fill: var(--huet-fill-blue-50); }
+@utility huet-fill-blue-60 { fill: var(--huet-fill-blue-60); }
+@utility huet-fill-blue-70 { fill: var(--huet-fill-blue-70); }
+@utility huet-fill-blue-80 { fill: var(--huet-fill-blue-80); }
+@utility huet-fill-blue-90 { fill: var(--huet-fill-blue-90); }
+@utility huet-fill-blue-95 { fill: var(--huet-fill-blue-95); }
+@utility huet-fill-blue-100 { fill: var(--huet-fill-blue-100); }
+@utility huet-fill-purple-0 { fill: var(--huet-fill-purple-0); }
+@utility huet-fill-purple-5 { fill: var(--huet-fill-purple-5); }
+@utility huet-fill-purple-10 { fill: var(--huet-fill-purple-10); }
+@utility huet-fill-purple-20 { fill: var(--huet-fill-purple-20); }
+@utility huet-fill-purple-30 { fill: var(--huet-fill-purple-30); }
+@utility huet-fill-purple-40 { fill: var(--huet-fill-purple-40); }
+@utility huet-fill-purple-50 { fill: var(--huet-fill-purple-50); }
+@utility huet-fill-purple-60 { fill: var(--huet-fill-purple-60); }
+@utility huet-fill-purple-70 { fill: var(--huet-fill-purple-70); }
+@utility huet-fill-purple-80 { fill: var(--huet-fill-purple-80); }
+@utility huet-fill-purple-90 { fill: var(--huet-fill-purple-90); }
+@utility huet-fill-purple-95 { fill: var(--huet-fill-purple-95); }
+@utility huet-fill-purple-100 { fill: var(--huet-fill-purple-100); }
+@utility huet-fill-white-0 { fill: var(--huet-fill-white-0); }
+@utility huet-fill-white-5 { fill: var(--huet-fill-white-5); }
+@utility huet-fill-white-10 { fill: var(--huet-fill-white-10); }
+@utility huet-fill-white-20 { fill: var(--huet-fill-white-20); }
+@utility huet-fill-white-30 { fill: var(--huet-fill-white-30); }
+@utility huet-fill-white-40 { fill: var(--huet-fill-white-40); }
+@utility huet-fill-white-50 { fill: var(--huet-fill-white-50); }
+@utility huet-fill-white-60 { fill: var(--huet-fill-white-60); }
+@utility huet-fill-white-70 { fill: var(--huet-fill-white-70); }
+@utility huet-fill-white-80 { fill: var(--huet-fill-white-80); }
+@utility huet-fill-white-90 { fill: var(--huet-fill-white-90); }
+@utility huet-fill-white-95 { fill: var(--huet-fill-white-95); }
+@utility huet-fill-white-100 { fill: var(--huet-fill-white-100); }
+@utility huet-stroke-0 { stroke: var(--huet-stroke-0); }
+@utility huet-stroke-5 { stroke: var(--huet-stroke-5); }
+@utility huet-stroke-10 { stroke: var(--huet-stroke-10); }
+@utility huet-stroke-20 { stroke: var(--huet-stroke-20); }
+@utility huet-stroke-30 { stroke: var(--huet-stroke-30); }
+@utility huet-stroke-40 { stroke: var(--huet-stroke-40); }
+@utility huet-stroke-50 { stroke: var(--huet-stroke-50); }
+@utility huet-stroke-60 { stroke: var(--huet-stroke-60); }
+@utility huet-stroke-70 { stroke: var(--huet-stroke-70); }
+@utility huet-stroke-80 { stroke: var(--huet-stroke-80); }
+@utility huet-stroke-90 { stroke: var(--huet-stroke-90); }
+@utility huet-stroke-95 { stroke: var(--huet-stroke-95); }
+@utility huet-stroke-100 { stroke: var(--huet-stroke-100); }
+@utility huet-stroke-gray-0 { stroke: var(--huet-stroke-gray-0); }
+@utility huet-stroke-gray-5 { stroke: var(--huet-stroke-gray-5); }
+@utility huet-stroke-gray-10 { stroke: var(--huet-stroke-gray-10); }
+@utility huet-stroke-gray-20 { stroke: var(--huet-stroke-gray-20); }
+@utility huet-stroke-gray-30 { stroke: var(--huet-stroke-gray-30); }
+@utility huet-stroke-gray-40 { stroke: var(--huet-stroke-gray-40); }
+@utility huet-stroke-gray-50 { stroke: var(--huet-stroke-gray-50); }
+@utility huet-stroke-gray-60 { stroke: var(--huet-stroke-gray-60); }
+@utility huet-stroke-gray-70 { stroke: var(--huet-stroke-gray-70); }
+@utility huet-stroke-gray-80 { stroke: var(--huet-stroke-gray-80); }
+@utility huet-stroke-gray-90 { stroke: var(--huet-stroke-gray-90); }
+@utility huet-stroke-gray-95 { stroke: var(--huet-stroke-gray-95); }
+@utility huet-stroke-gray-100 { stroke: var(--huet-stroke-gray-100); }
+@utility huet-stroke-red-0 { stroke: var(--huet-stroke-red-0); }
+@utility huet-stroke-red-5 { stroke: var(--huet-stroke-red-5); }
+@utility huet-stroke-red-10 { stroke: var(--huet-stroke-red-10); }
+@utility huet-stroke-red-20 { stroke: var(--huet-stroke-red-20); }
+@utility huet-stroke-red-30 { stroke: var(--huet-stroke-red-30); }
+@utility huet-stroke-red-40 { stroke: var(--huet-stroke-red-40); }
+@utility huet-stroke-red-50 { stroke: var(--huet-stroke-red-50); }
+@utility huet-stroke-red-60 { stroke: var(--huet-stroke-red-60); }
+@utility huet-stroke-red-70 { stroke: var(--huet-stroke-red-70); }
+@utility huet-stroke-red-80 { stroke: var(--huet-stroke-red-80); }
+@utility huet-stroke-red-90 { stroke: var(--huet-stroke-red-90); }
+@utility huet-stroke-red-95 { stroke: var(--huet-stroke-red-95); }
+@utility huet-stroke-red-100 { stroke: var(--huet-stroke-red-100); }
+@utility huet-stroke-yellow-0 { stroke: var(--huet-stroke-yellow-0); }
+@utility huet-stroke-yellow-5 { stroke: var(--huet-stroke-yellow-5); }
+@utility huet-stroke-yellow-10 { stroke: var(--huet-stroke-yellow-10); }
+@utility huet-stroke-yellow-20 { stroke: var(--huet-stroke-yellow-20); }
+@utility huet-stroke-yellow-30 { stroke: var(--huet-stroke-yellow-30); }
+@utility huet-stroke-yellow-40 { stroke: var(--huet-stroke-yellow-40); }
+@utility huet-stroke-yellow-50 { stroke: var(--huet-stroke-yellow-50); }
+@utility huet-stroke-yellow-60 { stroke: var(--huet-stroke-yellow-60); }
+@utility huet-stroke-yellow-70 { stroke: var(--huet-stroke-yellow-70); }
+@utility huet-stroke-yellow-80 { stroke: var(--huet-stroke-yellow-80); }
+@utility huet-stroke-yellow-90 { stroke: var(--huet-stroke-yellow-90); }
+@utility huet-stroke-yellow-95 { stroke: var(--huet-stroke-yellow-95); }
+@utility huet-stroke-yellow-100 { stroke: var(--huet-stroke-yellow-100); }
+@utility huet-stroke-green-0 { stroke: var(--huet-stroke-green-0); }
+@utility huet-stroke-green-5 { stroke: var(--huet-stroke-green-5); }
+@utility huet-stroke-green-10 { stroke: var(--huet-stroke-green-10); }
+@utility huet-stroke-green-20 { stroke: var(--huet-stroke-green-20); }
+@utility huet-stroke-green-30 { stroke: var(--huet-stroke-green-30); }
+@utility huet-stroke-green-40 { stroke: var(--huet-stroke-green-40); }
+@utility huet-stroke-green-50 { stroke: var(--huet-stroke-green-50); }
+@utility huet-stroke-green-60 { stroke: var(--huet-stroke-green-60); }
+@utility huet-stroke-green-70 { stroke: var(--huet-stroke-green-70); }
+@utility huet-stroke-green-80 { stroke: var(--huet-stroke-green-80); }
+@utility huet-stroke-green-90 { stroke: var(--huet-stroke-green-90); }
+@utility huet-stroke-green-95 { stroke: var(--huet-stroke-green-95); }
+@utility huet-stroke-green-100 { stroke: var(--huet-stroke-green-100); }
+@utility huet-stroke-blue-0 { stroke: var(--huet-stroke-blue-0); }
+@utility huet-stroke-blue-5 { stroke: var(--huet-stroke-blue-5); }
+@utility huet-stroke-blue-10 { stroke: var(--huet-stroke-blue-10); }
+@utility huet-stroke-blue-20 { stroke: var(--huet-stroke-blue-20); }
+@utility huet-stroke-blue-30 { stroke: var(--huet-stroke-blue-30); }
+@utility huet-stroke-blue-40 { stroke: var(--huet-stroke-blue-40); }
+@utility huet-stroke-blue-50 { stroke: var(--huet-stroke-blue-50); }
+@utility huet-stroke-blue-60 { stroke: var(--huet-stroke-blue-60); }
+@utility huet-stroke-blue-70 { stroke: var(--huet-stroke-blue-70); }
+@utility huet-stroke-blue-80 { stroke: var(--huet-stroke-blue-80); }
+@utility huet-stroke-blue-90 { stroke: var(--huet-stroke-blue-90); }
+@utility huet-stroke-blue-95 { stroke: var(--huet-stroke-blue-95); }
+@utility huet-stroke-blue-100 { stroke: var(--huet-stroke-blue-100); }
+@utility huet-stroke-purple-0 { stroke: var(--huet-stroke-purple-0); }
+@utility huet-stroke-purple-5 { stroke: var(--huet-stroke-purple-5); }
+@utility huet-stroke-purple-10 { stroke: var(--huet-stroke-purple-10); }
+@utility huet-stroke-purple-20 { stroke: var(--huet-stroke-purple-20); }
+@utility huet-stroke-purple-30 { stroke: var(--huet-stroke-purple-30); }
+@utility huet-stroke-purple-40 { stroke: var(--huet-stroke-purple-40); }
+@utility huet-stroke-purple-50 { stroke: var(--huet-stroke-purple-50); }
+@utility huet-stroke-purple-60 { stroke: var(--huet-stroke-purple-60); }
+@utility huet-stroke-purple-70 { stroke: var(--huet-stroke-purple-70); }
+@utility huet-stroke-purple-80 { stroke: var(--huet-stroke-purple-80); }
+@utility huet-stroke-purple-90 { stroke: var(--huet-stroke-purple-90); }
+@utility huet-stroke-purple-95 { stroke: var(--huet-stroke-purple-95); }
+@utility huet-stroke-purple-100 { stroke: var(--huet-stroke-purple-100); }
+@utility huet-stroke-white-0 { stroke: var(--huet-stroke-white-0); }
+@utility huet-stroke-white-5 { stroke: var(--huet-stroke-white-5); }
+@utility huet-stroke-white-10 { stroke: var(--huet-stroke-white-10); }
+@utility huet-stroke-white-20 { stroke: var(--huet-stroke-white-20); }
+@utility huet-stroke-white-30 { stroke: var(--huet-stroke-white-30); }
+@utility huet-stroke-white-40 { stroke: var(--huet-stroke-white-40); }
+@utility huet-stroke-white-50 { stroke: var(--huet-stroke-white-50); }
+@utility huet-stroke-white-60 { stroke: var(--huet-stroke-white-60); }
+@utility huet-stroke-white-70 { stroke: var(--huet-stroke-white-70); }
+@utility huet-stroke-white-80 { stroke: var(--huet-stroke-white-80); }
+@utility huet-stroke-white-90 { stroke: var(--huet-stroke-white-90); }
+@utility huet-stroke-white-95 { stroke: var(--huet-stroke-white-95); }
+@utility huet-stroke-white-100 { stroke: var(--huet-stroke-white-100); }
 @utility huet-bg\/text-0 { color: var(--huet-bg-text-0); }
 @utility huet-bg\/text-5 { color: var(--huet-bg-text-5); }
 @utility huet-bg\/text-10 { color: var(--huet-bg-text-10); }
@@ -729,3 +1041,315 @@
 @utility huet-bg\/outline-white-90 { outline-color: var(--huet-bg-outline-white-90); }
 @utility huet-bg\/outline-white-95 { outline-color: var(--huet-bg-outline-white-95); }
 @utility huet-bg\/outline-white-100 { outline-color: var(--huet-bg-outline-white-100); }
+@utility huet-bg\/ring-0 { --tw-ring-color: var(--huet-bg-ring-0); --tw-ring-offset-color: var(--huet-background); }
+@utility huet-bg\/ring-5 { --tw-ring-color: var(--huet-bg-ring-5); --tw-ring-offset-color: var(--huet-background); }
+@utility huet-bg\/ring-10 { --tw-ring-color: var(--huet-bg-ring-10); --tw-ring-offset-color: var(--huet-background); }
+@utility huet-bg\/ring-20 { --tw-ring-color: var(--huet-bg-ring-20); --tw-ring-offset-color: var(--huet-background); }
+@utility huet-bg\/ring-30 { --tw-ring-color: var(--huet-bg-ring-30); --tw-ring-offset-color: var(--huet-background); }
+@utility huet-bg\/ring-40 { --tw-ring-color: var(--huet-bg-ring-40); --tw-ring-offset-color: var(--huet-background); }
+@utility huet-bg\/ring-50 { --tw-ring-color: var(--huet-bg-ring-50); --tw-ring-offset-color: var(--huet-background); }
+@utility huet-bg\/ring-60 { --tw-ring-color: var(--huet-bg-ring-60); --tw-ring-offset-color: var(--huet-background); }
+@utility huet-bg\/ring-70 { --tw-ring-color: var(--huet-bg-ring-70); --tw-ring-offset-color: var(--huet-background); }
+@utility huet-bg\/ring-80 { --tw-ring-color: var(--huet-bg-ring-80); --tw-ring-offset-color: var(--huet-background); }
+@utility huet-bg\/ring-90 { --tw-ring-color: var(--huet-bg-ring-90); --tw-ring-offset-color: var(--huet-background); }
+@utility huet-bg\/ring-95 { --tw-ring-color: var(--huet-bg-ring-95); --tw-ring-offset-color: var(--huet-background); }
+@utility huet-bg\/ring-100 { --tw-ring-color: var(--huet-bg-ring-100); --tw-ring-offset-color: var(--huet-background); }
+@utility huet-bg\/ring-gray-0 { --tw-ring-color: var(--huet-bg-ring-gray-0); --tw-ring-offset-color: var(--huet-background); }
+@utility huet-bg\/ring-gray-5 { --tw-ring-color: var(--huet-bg-ring-gray-5); --tw-ring-offset-color: var(--huet-background); }
+@utility huet-bg\/ring-gray-10 { --tw-ring-color: var(--huet-bg-ring-gray-10); --tw-ring-offset-color: var(--huet-background); }
+@utility huet-bg\/ring-gray-20 { --tw-ring-color: var(--huet-bg-ring-gray-20); --tw-ring-offset-color: var(--huet-background); }
+@utility huet-bg\/ring-gray-30 { --tw-ring-color: var(--huet-bg-ring-gray-30); --tw-ring-offset-color: var(--huet-background); }
+@utility huet-bg\/ring-gray-40 { --tw-ring-color: var(--huet-bg-ring-gray-40); --tw-ring-offset-color: var(--huet-background); }
+@utility huet-bg\/ring-gray-50 { --tw-ring-color: var(--huet-bg-ring-gray-50); --tw-ring-offset-color: var(--huet-background); }
+@utility huet-bg\/ring-gray-60 { --tw-ring-color: var(--huet-bg-ring-gray-60); --tw-ring-offset-color: var(--huet-background); }
+@utility huet-bg\/ring-gray-70 { --tw-ring-color: var(--huet-bg-ring-gray-70); --tw-ring-offset-color: var(--huet-background); }
+@utility huet-bg\/ring-gray-80 { --tw-ring-color: var(--huet-bg-ring-gray-80); --tw-ring-offset-color: var(--huet-background); }
+@utility huet-bg\/ring-gray-90 { --tw-ring-color: var(--huet-bg-ring-gray-90); --tw-ring-offset-color: var(--huet-background); }
+@utility huet-bg\/ring-gray-95 { --tw-ring-color: var(--huet-bg-ring-gray-95); --tw-ring-offset-color: var(--huet-background); }
+@utility huet-bg\/ring-gray-100 { --tw-ring-color: var(--huet-bg-ring-gray-100); --tw-ring-offset-color: var(--huet-background); }
+@utility huet-bg\/ring-red-0 { --tw-ring-color: var(--huet-bg-ring-red-0); --tw-ring-offset-color: var(--huet-background); }
+@utility huet-bg\/ring-red-5 { --tw-ring-color: var(--huet-bg-ring-red-5); --tw-ring-offset-color: var(--huet-background); }
+@utility huet-bg\/ring-red-10 { --tw-ring-color: var(--huet-bg-ring-red-10); --tw-ring-offset-color: var(--huet-background); }
+@utility huet-bg\/ring-red-20 { --tw-ring-color: var(--huet-bg-ring-red-20); --tw-ring-offset-color: var(--huet-background); }
+@utility huet-bg\/ring-red-30 { --tw-ring-color: var(--huet-bg-ring-red-30); --tw-ring-offset-color: var(--huet-background); }
+@utility huet-bg\/ring-red-40 { --tw-ring-color: var(--huet-bg-ring-red-40); --tw-ring-offset-color: var(--huet-background); }
+@utility huet-bg\/ring-red-50 { --tw-ring-color: var(--huet-bg-ring-red-50); --tw-ring-offset-color: var(--huet-background); }
+@utility huet-bg\/ring-red-60 { --tw-ring-color: var(--huet-bg-ring-red-60); --tw-ring-offset-color: var(--huet-background); }
+@utility huet-bg\/ring-red-70 { --tw-ring-color: var(--huet-bg-ring-red-70); --tw-ring-offset-color: var(--huet-background); }
+@utility huet-bg\/ring-red-80 { --tw-ring-color: var(--huet-bg-ring-red-80); --tw-ring-offset-color: var(--huet-background); }
+@utility huet-bg\/ring-red-90 { --tw-ring-color: var(--huet-bg-ring-red-90); --tw-ring-offset-color: var(--huet-background); }
+@utility huet-bg\/ring-red-95 { --tw-ring-color: var(--huet-bg-ring-red-95); --tw-ring-offset-color: var(--huet-background); }
+@utility huet-bg\/ring-red-100 { --tw-ring-color: var(--huet-bg-ring-red-100); --tw-ring-offset-color: var(--huet-background); }
+@utility huet-bg\/ring-yellow-0 { --tw-ring-color: var(--huet-bg-ring-yellow-0); --tw-ring-offset-color: var(--huet-background); }
+@utility huet-bg\/ring-yellow-5 { --tw-ring-color: var(--huet-bg-ring-yellow-5); --tw-ring-offset-color: var(--huet-background); }
+@utility huet-bg\/ring-yellow-10 { --tw-ring-color: var(--huet-bg-ring-yellow-10); --tw-ring-offset-color: var(--huet-background); }
+@utility huet-bg\/ring-yellow-20 { --tw-ring-color: var(--huet-bg-ring-yellow-20); --tw-ring-offset-color: var(--huet-background); }
+@utility huet-bg\/ring-yellow-30 { --tw-ring-color: var(--huet-bg-ring-yellow-30); --tw-ring-offset-color: var(--huet-background); }
+@utility huet-bg\/ring-yellow-40 { --tw-ring-color: var(--huet-bg-ring-yellow-40); --tw-ring-offset-color: var(--huet-background); }
+@utility huet-bg\/ring-yellow-50 { --tw-ring-color: var(--huet-bg-ring-yellow-50); --tw-ring-offset-color: var(--huet-background); }
+@utility huet-bg\/ring-yellow-60 { --tw-ring-color: var(--huet-bg-ring-yellow-60); --tw-ring-offset-color: var(--huet-background); }
+@utility huet-bg\/ring-yellow-70 { --tw-ring-color: var(--huet-bg-ring-yellow-70); --tw-ring-offset-color: var(--huet-background); }
+@utility huet-bg\/ring-yellow-80 { --tw-ring-color: var(--huet-bg-ring-yellow-80); --tw-ring-offset-color: var(--huet-background); }
+@utility huet-bg\/ring-yellow-90 { --tw-ring-color: var(--huet-bg-ring-yellow-90); --tw-ring-offset-color: var(--huet-background); }
+@utility huet-bg\/ring-yellow-95 { --tw-ring-color: var(--huet-bg-ring-yellow-95); --tw-ring-offset-color: var(--huet-background); }
+@utility huet-bg\/ring-yellow-100 { --tw-ring-color: var(--huet-bg-ring-yellow-100); --tw-ring-offset-color: var(--huet-background); }
+@utility huet-bg\/ring-green-0 { --tw-ring-color: var(--huet-bg-ring-green-0); --tw-ring-offset-color: var(--huet-background); }
+@utility huet-bg\/ring-green-5 { --tw-ring-color: var(--huet-bg-ring-green-5); --tw-ring-offset-color: var(--huet-background); }
+@utility huet-bg\/ring-green-10 { --tw-ring-color: var(--huet-bg-ring-green-10); --tw-ring-offset-color: var(--huet-background); }
+@utility huet-bg\/ring-green-20 { --tw-ring-color: var(--huet-bg-ring-green-20); --tw-ring-offset-color: var(--huet-background); }
+@utility huet-bg\/ring-green-30 { --tw-ring-color: var(--huet-bg-ring-green-30); --tw-ring-offset-color: var(--huet-background); }
+@utility huet-bg\/ring-green-40 { --tw-ring-color: var(--huet-bg-ring-green-40); --tw-ring-offset-color: var(--huet-background); }
+@utility huet-bg\/ring-green-50 { --tw-ring-color: var(--huet-bg-ring-green-50); --tw-ring-offset-color: var(--huet-background); }
+@utility huet-bg\/ring-green-60 { --tw-ring-color: var(--huet-bg-ring-green-60); --tw-ring-offset-color: var(--huet-background); }
+@utility huet-bg\/ring-green-70 { --tw-ring-color: var(--huet-bg-ring-green-70); --tw-ring-offset-color: var(--huet-background); }
+@utility huet-bg\/ring-green-80 { --tw-ring-color: var(--huet-bg-ring-green-80); --tw-ring-offset-color: var(--huet-background); }
+@utility huet-bg\/ring-green-90 { --tw-ring-color: var(--huet-bg-ring-green-90); --tw-ring-offset-color: var(--huet-background); }
+@utility huet-bg\/ring-green-95 { --tw-ring-color: var(--huet-bg-ring-green-95); --tw-ring-offset-color: var(--huet-background); }
+@utility huet-bg\/ring-green-100 { --tw-ring-color: var(--huet-bg-ring-green-100); --tw-ring-offset-color: var(--huet-background); }
+@utility huet-bg\/ring-blue-0 { --tw-ring-color: var(--huet-bg-ring-blue-0); --tw-ring-offset-color: var(--huet-background); }
+@utility huet-bg\/ring-blue-5 { --tw-ring-color: var(--huet-bg-ring-blue-5); --tw-ring-offset-color: var(--huet-background); }
+@utility huet-bg\/ring-blue-10 { --tw-ring-color: var(--huet-bg-ring-blue-10); --tw-ring-offset-color: var(--huet-background); }
+@utility huet-bg\/ring-blue-20 { --tw-ring-color: var(--huet-bg-ring-blue-20); --tw-ring-offset-color: var(--huet-background); }
+@utility huet-bg\/ring-blue-30 { --tw-ring-color: var(--huet-bg-ring-blue-30); --tw-ring-offset-color: var(--huet-background); }
+@utility huet-bg\/ring-blue-40 { --tw-ring-color: var(--huet-bg-ring-blue-40); --tw-ring-offset-color: var(--huet-background); }
+@utility huet-bg\/ring-blue-50 { --tw-ring-color: var(--huet-bg-ring-blue-50); --tw-ring-offset-color: var(--huet-background); }
+@utility huet-bg\/ring-blue-60 { --tw-ring-color: var(--huet-bg-ring-blue-60); --tw-ring-offset-color: var(--huet-background); }
+@utility huet-bg\/ring-blue-70 { --tw-ring-color: var(--huet-bg-ring-blue-70); --tw-ring-offset-color: var(--huet-background); }
+@utility huet-bg\/ring-blue-80 { --tw-ring-color: var(--huet-bg-ring-blue-80); --tw-ring-offset-color: var(--huet-background); }
+@utility huet-bg\/ring-blue-90 { --tw-ring-color: var(--huet-bg-ring-blue-90); --tw-ring-offset-color: var(--huet-background); }
+@utility huet-bg\/ring-blue-95 { --tw-ring-color: var(--huet-bg-ring-blue-95); --tw-ring-offset-color: var(--huet-background); }
+@utility huet-bg\/ring-blue-100 { --tw-ring-color: var(--huet-bg-ring-blue-100); --tw-ring-offset-color: var(--huet-background); }
+@utility huet-bg\/ring-purple-0 { --tw-ring-color: var(--huet-bg-ring-purple-0); --tw-ring-offset-color: var(--huet-background); }
+@utility huet-bg\/ring-purple-5 { --tw-ring-color: var(--huet-bg-ring-purple-5); --tw-ring-offset-color: var(--huet-background); }
+@utility huet-bg\/ring-purple-10 { --tw-ring-color: var(--huet-bg-ring-purple-10); --tw-ring-offset-color: var(--huet-background); }
+@utility huet-bg\/ring-purple-20 { --tw-ring-color: var(--huet-bg-ring-purple-20); --tw-ring-offset-color: var(--huet-background); }
+@utility huet-bg\/ring-purple-30 { --tw-ring-color: var(--huet-bg-ring-purple-30); --tw-ring-offset-color: var(--huet-background); }
+@utility huet-bg\/ring-purple-40 { --tw-ring-color: var(--huet-bg-ring-purple-40); --tw-ring-offset-color: var(--huet-background); }
+@utility huet-bg\/ring-purple-50 { --tw-ring-color: var(--huet-bg-ring-purple-50); --tw-ring-offset-color: var(--huet-background); }
+@utility huet-bg\/ring-purple-60 { --tw-ring-color: var(--huet-bg-ring-purple-60); --tw-ring-offset-color: var(--huet-background); }
+@utility huet-bg\/ring-purple-70 { --tw-ring-color: var(--huet-bg-ring-purple-70); --tw-ring-offset-color: var(--huet-background); }
+@utility huet-bg\/ring-purple-80 { --tw-ring-color: var(--huet-bg-ring-purple-80); --tw-ring-offset-color: var(--huet-background); }
+@utility huet-bg\/ring-purple-90 { --tw-ring-color: var(--huet-bg-ring-purple-90); --tw-ring-offset-color: var(--huet-background); }
+@utility huet-bg\/ring-purple-95 { --tw-ring-color: var(--huet-bg-ring-purple-95); --tw-ring-offset-color: var(--huet-background); }
+@utility huet-bg\/ring-purple-100 { --tw-ring-color: var(--huet-bg-ring-purple-100); --tw-ring-offset-color: var(--huet-background); }
+@utility huet-bg\/ring-white-0 { --tw-ring-color: var(--huet-bg-ring-white-0); --tw-ring-offset-color: var(--huet-background); }
+@utility huet-bg\/ring-white-5 { --tw-ring-color: var(--huet-bg-ring-white-5); --tw-ring-offset-color: var(--huet-background); }
+@utility huet-bg\/ring-white-10 { --tw-ring-color: var(--huet-bg-ring-white-10); --tw-ring-offset-color: var(--huet-background); }
+@utility huet-bg\/ring-white-20 { --tw-ring-color: var(--huet-bg-ring-white-20); --tw-ring-offset-color: var(--huet-background); }
+@utility huet-bg\/ring-white-30 { --tw-ring-color: var(--huet-bg-ring-white-30); --tw-ring-offset-color: var(--huet-background); }
+@utility huet-bg\/ring-white-40 { --tw-ring-color: var(--huet-bg-ring-white-40); --tw-ring-offset-color: var(--huet-background); }
+@utility huet-bg\/ring-white-50 { --tw-ring-color: var(--huet-bg-ring-white-50); --tw-ring-offset-color: var(--huet-background); }
+@utility huet-bg\/ring-white-60 { --tw-ring-color: var(--huet-bg-ring-white-60); --tw-ring-offset-color: var(--huet-background); }
+@utility huet-bg\/ring-white-70 { --tw-ring-color: var(--huet-bg-ring-white-70); --tw-ring-offset-color: var(--huet-background); }
+@utility huet-bg\/ring-white-80 { --tw-ring-color: var(--huet-bg-ring-white-80); --tw-ring-offset-color: var(--huet-background); }
+@utility huet-bg\/ring-white-90 { --tw-ring-color: var(--huet-bg-ring-white-90); --tw-ring-offset-color: var(--huet-background); }
+@utility huet-bg\/ring-white-95 { --tw-ring-color: var(--huet-bg-ring-white-95); --tw-ring-offset-color: var(--huet-background); }
+@utility huet-bg\/ring-white-100 { --tw-ring-color: var(--huet-bg-ring-white-100); --tw-ring-offset-color: var(--huet-background); }
+@utility huet-bg\/fill-0 { fill: var(--huet-bg-fill-0); }
+@utility huet-bg\/fill-5 { fill: var(--huet-bg-fill-5); }
+@utility huet-bg\/fill-10 { fill: var(--huet-bg-fill-10); }
+@utility huet-bg\/fill-20 { fill: var(--huet-bg-fill-20); }
+@utility huet-bg\/fill-30 { fill: var(--huet-bg-fill-30); }
+@utility huet-bg\/fill-40 { fill: var(--huet-bg-fill-40); }
+@utility huet-bg\/fill-50 { fill: var(--huet-bg-fill-50); }
+@utility huet-bg\/fill-60 { fill: var(--huet-bg-fill-60); }
+@utility huet-bg\/fill-70 { fill: var(--huet-bg-fill-70); }
+@utility huet-bg\/fill-80 { fill: var(--huet-bg-fill-80); }
+@utility huet-bg\/fill-90 { fill: var(--huet-bg-fill-90); }
+@utility huet-bg\/fill-95 { fill: var(--huet-bg-fill-95); }
+@utility huet-bg\/fill-100 { fill: var(--huet-bg-fill-100); }
+@utility huet-bg\/fill-gray-0 { fill: var(--huet-bg-fill-gray-0); }
+@utility huet-bg\/fill-gray-5 { fill: var(--huet-bg-fill-gray-5); }
+@utility huet-bg\/fill-gray-10 { fill: var(--huet-bg-fill-gray-10); }
+@utility huet-bg\/fill-gray-20 { fill: var(--huet-bg-fill-gray-20); }
+@utility huet-bg\/fill-gray-30 { fill: var(--huet-bg-fill-gray-30); }
+@utility huet-bg\/fill-gray-40 { fill: var(--huet-bg-fill-gray-40); }
+@utility huet-bg\/fill-gray-50 { fill: var(--huet-bg-fill-gray-50); }
+@utility huet-bg\/fill-gray-60 { fill: var(--huet-bg-fill-gray-60); }
+@utility huet-bg\/fill-gray-70 { fill: var(--huet-bg-fill-gray-70); }
+@utility huet-bg\/fill-gray-80 { fill: var(--huet-bg-fill-gray-80); }
+@utility huet-bg\/fill-gray-90 { fill: var(--huet-bg-fill-gray-90); }
+@utility huet-bg\/fill-gray-95 { fill: var(--huet-bg-fill-gray-95); }
+@utility huet-bg\/fill-gray-100 { fill: var(--huet-bg-fill-gray-100); }
+@utility huet-bg\/fill-red-0 { fill: var(--huet-bg-fill-red-0); }
+@utility huet-bg\/fill-red-5 { fill: var(--huet-bg-fill-red-5); }
+@utility huet-bg\/fill-red-10 { fill: var(--huet-bg-fill-red-10); }
+@utility huet-bg\/fill-red-20 { fill: var(--huet-bg-fill-red-20); }
+@utility huet-bg\/fill-red-30 { fill: var(--huet-bg-fill-red-30); }
+@utility huet-bg\/fill-red-40 { fill: var(--huet-bg-fill-red-40); }
+@utility huet-bg\/fill-red-50 { fill: var(--huet-bg-fill-red-50); }
+@utility huet-bg\/fill-red-60 { fill: var(--huet-bg-fill-red-60); }
+@utility huet-bg\/fill-red-70 { fill: var(--huet-bg-fill-red-70); }
+@utility huet-bg\/fill-red-80 { fill: var(--huet-bg-fill-red-80); }
+@utility huet-bg\/fill-red-90 { fill: var(--huet-bg-fill-red-90); }
+@utility huet-bg\/fill-red-95 { fill: var(--huet-bg-fill-red-95); }
+@utility huet-bg\/fill-red-100 { fill: var(--huet-bg-fill-red-100); }
+@utility huet-bg\/fill-yellow-0 { fill: var(--huet-bg-fill-yellow-0); }
+@utility huet-bg\/fill-yellow-5 { fill: var(--huet-bg-fill-yellow-5); }
+@utility huet-bg\/fill-yellow-10 { fill: var(--huet-bg-fill-yellow-10); }
+@utility huet-bg\/fill-yellow-20 { fill: var(--huet-bg-fill-yellow-20); }
+@utility huet-bg\/fill-yellow-30 { fill: var(--huet-bg-fill-yellow-30); }
+@utility huet-bg\/fill-yellow-40 { fill: var(--huet-bg-fill-yellow-40); }
+@utility huet-bg\/fill-yellow-50 { fill: var(--huet-bg-fill-yellow-50); }
+@utility huet-bg\/fill-yellow-60 { fill: var(--huet-bg-fill-yellow-60); }
+@utility huet-bg\/fill-yellow-70 { fill: var(--huet-bg-fill-yellow-70); }
+@utility huet-bg\/fill-yellow-80 { fill: var(--huet-bg-fill-yellow-80); }
+@utility huet-bg\/fill-yellow-90 { fill: var(--huet-bg-fill-yellow-90); }
+@utility huet-bg\/fill-yellow-95 { fill: var(--huet-bg-fill-yellow-95); }
+@utility huet-bg\/fill-yellow-100 { fill: var(--huet-bg-fill-yellow-100); }
+@utility huet-bg\/fill-green-0 { fill: var(--huet-bg-fill-green-0); }
+@utility huet-bg\/fill-green-5 { fill: var(--huet-bg-fill-green-5); }
+@utility huet-bg\/fill-green-10 { fill: var(--huet-bg-fill-green-10); }
+@utility huet-bg\/fill-green-20 { fill: var(--huet-bg-fill-green-20); }
+@utility huet-bg\/fill-green-30 { fill: var(--huet-bg-fill-green-30); }
+@utility huet-bg\/fill-green-40 { fill: var(--huet-bg-fill-green-40); }
+@utility huet-bg\/fill-green-50 { fill: var(--huet-bg-fill-green-50); }
+@utility huet-bg\/fill-green-60 { fill: var(--huet-bg-fill-green-60); }
+@utility huet-bg\/fill-green-70 { fill: var(--huet-bg-fill-green-70); }
+@utility huet-bg\/fill-green-80 { fill: var(--huet-bg-fill-green-80); }
+@utility huet-bg\/fill-green-90 { fill: var(--huet-bg-fill-green-90); }
+@utility huet-bg\/fill-green-95 { fill: var(--huet-bg-fill-green-95); }
+@utility huet-bg\/fill-green-100 { fill: var(--huet-bg-fill-green-100); }
+@utility huet-bg\/fill-blue-0 { fill: var(--huet-bg-fill-blue-0); }
+@utility huet-bg\/fill-blue-5 { fill: var(--huet-bg-fill-blue-5); }
+@utility huet-bg\/fill-blue-10 { fill: var(--huet-bg-fill-blue-10); }
+@utility huet-bg\/fill-blue-20 { fill: var(--huet-bg-fill-blue-20); }
+@utility huet-bg\/fill-blue-30 { fill: var(--huet-bg-fill-blue-30); }
+@utility huet-bg\/fill-blue-40 { fill: var(--huet-bg-fill-blue-40); }
+@utility huet-bg\/fill-blue-50 { fill: var(--huet-bg-fill-blue-50); }
+@utility huet-bg\/fill-blue-60 { fill: var(--huet-bg-fill-blue-60); }
+@utility huet-bg\/fill-blue-70 { fill: var(--huet-bg-fill-blue-70); }
+@utility huet-bg\/fill-blue-80 { fill: var(--huet-bg-fill-blue-80); }
+@utility huet-bg\/fill-blue-90 { fill: var(--huet-bg-fill-blue-90); }
+@utility huet-bg\/fill-blue-95 { fill: var(--huet-bg-fill-blue-95); }
+@utility huet-bg\/fill-blue-100 { fill: var(--huet-bg-fill-blue-100); }
+@utility huet-bg\/fill-purple-0 { fill: var(--huet-bg-fill-purple-0); }
+@utility huet-bg\/fill-purple-5 { fill: var(--huet-bg-fill-purple-5); }
+@utility huet-bg\/fill-purple-10 { fill: var(--huet-bg-fill-purple-10); }
+@utility huet-bg\/fill-purple-20 { fill: var(--huet-bg-fill-purple-20); }
+@utility huet-bg\/fill-purple-30 { fill: var(--huet-bg-fill-purple-30); }
+@utility huet-bg\/fill-purple-40 { fill: var(--huet-bg-fill-purple-40); }
+@utility huet-bg\/fill-purple-50 { fill: var(--huet-bg-fill-purple-50); }
+@utility huet-bg\/fill-purple-60 { fill: var(--huet-bg-fill-purple-60); }
+@utility huet-bg\/fill-purple-70 { fill: var(--huet-bg-fill-purple-70); }
+@utility huet-bg\/fill-purple-80 { fill: var(--huet-bg-fill-purple-80); }
+@utility huet-bg\/fill-purple-90 { fill: var(--huet-bg-fill-purple-90); }
+@utility huet-bg\/fill-purple-95 { fill: var(--huet-bg-fill-purple-95); }
+@utility huet-bg\/fill-purple-100 { fill: var(--huet-bg-fill-purple-100); }
+@utility huet-bg\/fill-white-0 { fill: var(--huet-bg-fill-white-0); }
+@utility huet-bg\/fill-white-5 { fill: var(--huet-bg-fill-white-5); }
+@utility huet-bg\/fill-white-10 { fill: var(--huet-bg-fill-white-10); }
+@utility huet-bg\/fill-white-20 { fill: var(--huet-bg-fill-white-20); }
+@utility huet-bg\/fill-white-30 { fill: var(--huet-bg-fill-white-30); }
+@utility huet-bg\/fill-white-40 { fill: var(--huet-bg-fill-white-40); }
+@utility huet-bg\/fill-white-50 { fill: var(--huet-bg-fill-white-50); }
+@utility huet-bg\/fill-white-60 { fill: var(--huet-bg-fill-white-60); }
+@utility huet-bg\/fill-white-70 { fill: var(--huet-bg-fill-white-70); }
+@utility huet-bg\/fill-white-80 { fill: var(--huet-bg-fill-white-80); }
+@utility huet-bg\/fill-white-90 { fill: var(--huet-bg-fill-white-90); }
+@utility huet-bg\/fill-white-95 { fill: var(--huet-bg-fill-white-95); }
+@utility huet-bg\/fill-white-100 { fill: var(--huet-bg-fill-white-100); }
+@utility huet-bg\/stroke-0 { stroke: var(--huet-bg-stroke-0); }
+@utility huet-bg\/stroke-5 { stroke: var(--huet-bg-stroke-5); }
+@utility huet-bg\/stroke-10 { stroke: var(--huet-bg-stroke-10); }
+@utility huet-bg\/stroke-20 { stroke: var(--huet-bg-stroke-20); }
+@utility huet-bg\/stroke-30 { stroke: var(--huet-bg-stroke-30); }
+@utility huet-bg\/stroke-40 { stroke: var(--huet-bg-stroke-40); }
+@utility huet-bg\/stroke-50 { stroke: var(--huet-bg-stroke-50); }
+@utility huet-bg\/stroke-60 { stroke: var(--huet-bg-stroke-60); }
+@utility huet-bg\/stroke-70 { stroke: var(--huet-bg-stroke-70); }
+@utility huet-bg\/stroke-80 { stroke: var(--huet-bg-stroke-80); }
+@utility huet-bg\/stroke-90 { stroke: var(--huet-bg-stroke-90); }
+@utility huet-bg\/stroke-95 { stroke: var(--huet-bg-stroke-95); }
+@utility huet-bg\/stroke-100 { stroke: var(--huet-bg-stroke-100); }
+@utility huet-bg\/stroke-gray-0 { stroke: var(--huet-bg-stroke-gray-0); }
+@utility huet-bg\/stroke-gray-5 { stroke: var(--huet-bg-stroke-gray-5); }
+@utility huet-bg\/stroke-gray-10 { stroke: var(--huet-bg-stroke-gray-10); }
+@utility huet-bg\/stroke-gray-20 { stroke: var(--huet-bg-stroke-gray-20); }
+@utility huet-bg\/stroke-gray-30 { stroke: var(--huet-bg-stroke-gray-30); }
+@utility huet-bg\/stroke-gray-40 { stroke: var(--huet-bg-stroke-gray-40); }
+@utility huet-bg\/stroke-gray-50 { stroke: var(--huet-bg-stroke-gray-50); }
+@utility huet-bg\/stroke-gray-60 { stroke: var(--huet-bg-stroke-gray-60); }
+@utility huet-bg\/stroke-gray-70 { stroke: var(--huet-bg-stroke-gray-70); }
+@utility huet-bg\/stroke-gray-80 { stroke: var(--huet-bg-stroke-gray-80); }
+@utility huet-bg\/stroke-gray-90 { stroke: var(--huet-bg-stroke-gray-90); }
+@utility huet-bg\/stroke-gray-95 { stroke: var(--huet-bg-stroke-gray-95); }
+@utility huet-bg\/stroke-gray-100 { stroke: var(--huet-bg-stroke-gray-100); }
+@utility huet-bg\/stroke-red-0 { stroke: var(--huet-bg-stroke-red-0); }
+@utility huet-bg\/stroke-red-5 { stroke: var(--huet-bg-stroke-red-5); }
+@utility huet-bg\/stroke-red-10 { stroke: var(--huet-bg-stroke-red-10); }
+@utility huet-bg\/stroke-red-20 { stroke: var(--huet-bg-stroke-red-20); }
+@utility huet-bg\/stroke-red-30 { stroke: var(--huet-bg-stroke-red-30); }
+@utility huet-bg\/stroke-red-40 { stroke: var(--huet-bg-stroke-red-40); }
+@utility huet-bg\/stroke-red-50 { stroke: var(--huet-bg-stroke-red-50); }
+@utility huet-bg\/stroke-red-60 { stroke: var(--huet-bg-stroke-red-60); }
+@utility huet-bg\/stroke-red-70 { stroke: var(--huet-bg-stroke-red-70); }
+@utility huet-bg\/stroke-red-80 { stroke: var(--huet-bg-stroke-red-80); }
+@utility huet-bg\/stroke-red-90 { stroke: var(--huet-bg-stroke-red-90); }
+@utility huet-bg\/stroke-red-95 { stroke: var(--huet-bg-stroke-red-95); }
+@utility huet-bg\/stroke-red-100 { stroke: var(--huet-bg-stroke-red-100); }
+@utility huet-bg\/stroke-yellow-0 { stroke: var(--huet-bg-stroke-yellow-0); }
+@utility huet-bg\/stroke-yellow-5 { stroke: var(--huet-bg-stroke-yellow-5); }
+@utility huet-bg\/stroke-yellow-10 { stroke: var(--huet-bg-stroke-yellow-10); }
+@utility huet-bg\/stroke-yellow-20 { stroke: var(--huet-bg-stroke-yellow-20); }
+@utility huet-bg\/stroke-yellow-30 { stroke: var(--huet-bg-stroke-yellow-30); }
+@utility huet-bg\/stroke-yellow-40 { stroke: var(--huet-bg-stroke-yellow-40); }
+@utility huet-bg\/stroke-yellow-50 { stroke: var(--huet-bg-stroke-yellow-50); }
+@utility huet-bg\/stroke-yellow-60 { stroke: var(--huet-bg-stroke-yellow-60); }
+@utility huet-bg\/stroke-yellow-70 { stroke: var(--huet-bg-stroke-yellow-70); }
+@utility huet-bg\/stroke-yellow-80 { stroke: var(--huet-bg-stroke-yellow-80); }
+@utility huet-bg\/stroke-yellow-90 { stroke: var(--huet-bg-stroke-yellow-90); }
+@utility huet-bg\/stroke-yellow-95 { stroke: var(--huet-bg-stroke-yellow-95); }
+@utility huet-bg\/stroke-yellow-100 { stroke: var(--huet-bg-stroke-yellow-100); }
+@utility huet-bg\/stroke-green-0 { stroke: var(--huet-bg-stroke-green-0); }
+@utility huet-bg\/stroke-green-5 { stroke: var(--huet-bg-stroke-green-5); }
+@utility huet-bg\/stroke-green-10 { stroke: var(--huet-bg-stroke-green-10); }
+@utility huet-bg\/stroke-green-20 { stroke: var(--huet-bg-stroke-green-20); }
+@utility huet-bg\/stroke-green-30 { stroke: var(--huet-bg-stroke-green-30); }
+@utility huet-bg\/stroke-green-40 { stroke: var(--huet-bg-stroke-green-40); }
+@utility huet-bg\/stroke-green-50 { stroke: var(--huet-bg-stroke-green-50); }
+@utility huet-bg\/stroke-green-60 { stroke: var(--huet-bg-stroke-green-60); }
+@utility huet-bg\/stroke-green-70 { stroke: var(--huet-bg-stroke-green-70); }
+@utility huet-bg\/stroke-green-80 { stroke: var(--huet-bg-stroke-green-80); }
+@utility huet-bg\/stroke-green-90 { stroke: var(--huet-bg-stroke-green-90); }
+@utility huet-bg\/stroke-green-95 { stroke: var(--huet-bg-stroke-green-95); }
+@utility huet-bg\/stroke-green-100 { stroke: var(--huet-bg-stroke-green-100); }
+@utility huet-bg\/stroke-blue-0 { stroke: var(--huet-bg-stroke-blue-0); }
+@utility huet-bg\/stroke-blue-5 { stroke: var(--huet-bg-stroke-blue-5); }
+@utility huet-bg\/stroke-blue-10 { stroke: var(--huet-bg-stroke-blue-10); }
+@utility huet-bg\/stroke-blue-20 { stroke: var(--huet-bg-stroke-blue-20); }
+@utility huet-bg\/stroke-blue-30 { stroke: var(--huet-bg-stroke-blue-30); }
+@utility huet-bg\/stroke-blue-40 { stroke: var(--huet-bg-stroke-blue-40); }
+@utility huet-bg\/stroke-blue-50 { stroke: var(--huet-bg-stroke-blue-50); }
+@utility huet-bg\/stroke-blue-60 { stroke: var(--huet-bg-stroke-blue-60); }
+@utility huet-bg\/stroke-blue-70 { stroke: var(--huet-bg-stroke-blue-70); }
+@utility huet-bg\/stroke-blue-80 { stroke: var(--huet-bg-stroke-blue-80); }
+@utility huet-bg\/stroke-blue-90 { stroke: var(--huet-bg-stroke-blue-90); }
+@utility huet-bg\/stroke-blue-95 { stroke: var(--huet-bg-stroke-blue-95); }
+@utility huet-bg\/stroke-blue-100 { stroke: var(--huet-bg-stroke-blue-100); }
+@utility huet-bg\/stroke-purple-0 { stroke: var(--huet-bg-stroke-purple-0); }
+@utility huet-bg\/stroke-purple-5 { stroke: var(--huet-bg-stroke-purple-5); }
+@utility huet-bg\/stroke-purple-10 { stroke: var(--huet-bg-stroke-purple-10); }
+@utility huet-bg\/stroke-purple-20 { stroke: var(--huet-bg-stroke-purple-20); }
+@utility huet-bg\/stroke-purple-30 { stroke: var(--huet-bg-stroke-purple-30); }
+@utility huet-bg\/stroke-purple-40 { stroke: var(--huet-bg-stroke-purple-40); }
+@utility huet-bg\/stroke-purple-50 { stroke: var(--huet-bg-stroke-purple-50); }
+@utility huet-bg\/stroke-purple-60 { stroke: var(--huet-bg-stroke-purple-60); }
+@utility huet-bg\/stroke-purple-70 { stroke: var(--huet-bg-stroke-purple-70); }
+@utility huet-bg\/stroke-purple-80 { stroke: var(--huet-bg-stroke-purple-80); }
+@utility huet-bg\/stroke-purple-90 { stroke: var(--huet-bg-stroke-purple-90); }
+@utility huet-bg\/stroke-purple-95 { stroke: var(--huet-bg-stroke-purple-95); }
+@utility huet-bg\/stroke-purple-100 { stroke: var(--huet-bg-stroke-purple-100); }
+@utility huet-bg\/stroke-white-0 { stroke: var(--huet-bg-stroke-white-0); }
+@utility huet-bg\/stroke-white-5 { stroke: var(--huet-bg-stroke-white-5); }
+@utility huet-bg\/stroke-white-10 { stroke: var(--huet-bg-stroke-white-10); }
+@utility huet-bg\/stroke-white-20 { stroke: var(--huet-bg-stroke-white-20); }
+@utility huet-bg\/stroke-white-30 { stroke: var(--huet-bg-stroke-white-30); }
+@utility huet-bg\/stroke-white-40 { stroke: var(--huet-bg-stroke-white-40); }
+@utility huet-bg\/stroke-white-50 { stroke: var(--huet-bg-stroke-white-50); }
+@utility huet-bg\/stroke-white-60 { stroke: var(--huet-bg-stroke-white-60); }
+@utility huet-bg\/stroke-white-70 { stroke: var(--huet-bg-stroke-white-70); }
+@utility huet-bg\/stroke-white-80 { stroke: var(--huet-bg-stroke-white-80); }
+@utility huet-bg\/stroke-white-90 { stroke: var(--huet-bg-stroke-white-90); }
+@utility huet-bg\/stroke-white-95 { stroke: var(--huet-bg-stroke-white-95); }
+@utility huet-bg\/stroke-white-100 { stroke: var(--huet-bg-stroke-white-100); }

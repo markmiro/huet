@@ -17,6 +17,7 @@ pnpm add huet   # or: npm install huet
 | `huet/styles.css` | Huet's class styles |
 | `huet/tailwind.css` | The same styles as a Tailwind v4 bridge |
 | `huet/forms.css` | Optional minimal styles for native form controls, drawn from the theme |
+| `huet/tailwind-merge` | `twMerge` and `withHuet`, so `cn()` helpers drop overridden Huet classes ([tailwind-merge](#tailwind-merge-and-cn)) |
 
 `huet/core` is an alias of `huet`. Huet doesn't depend on React or any other framework. `huet/internal` is shared with `huet-react` and isn't public API.
 
@@ -58,11 +59,13 @@ Huet supplies colors. Add padding, border widths/styles, focus behavior, radii, 
 
 | Part | Values |
 | --- | --- |
-| Property | `bg`, `text`, `border`, `outline` |
+| Property | `bg`, `text`, `border`, `outline`, `ring`, `fill`, `stroke` |
 | Ramp (optional) | `gray`, `red`, `yellow`, `green`, `blue`, `purple`, `white` |
 | Amount | `0`, `5`, `10`, `20`, `30`, `40`, `50`, `60`, `70`, `80`, `90`, `95`, `100` |
 
-Examples: `huet-bg-blue-20`, `huet-text-100`, `huet-border-red-60`, `huet-outline-blue-80`.
+Examples: `huet-bg-blue-20`, `huet-text-100`, `huet-border-red-60`, `huet-outline-blue-80`, `huet-ring-60`, `huet-fill-blue-80`.
+
+`ring` colors Tailwind's [rings](#rings) and needs Tailwind for the ring itself. `fill` and `stroke` are for SVG: put them on the shape, or on a wrapper with a variant, such as `[&_svg]:huet-bg/fill-80`.
 
 Amounts use the original 0–100 relative contrast scale, not Tailwind shades, opacity, or contrast ratios. The 13 amounts are Tailwind's 11 steps (50, 100, 200 … 900, 950 become 5, 10, 20 … 90, 95) plus both ends, but they measure distance from the parent's background, not a fixed lightness: on a dark parent, `huet-bg-10` is lighter than the parent. Zero matches the reference background; 100 requests the full available ramp strength. Equal steps in amount are equal steps in CIE L* lightness, toward whichever end of the ramp text reads better against (measured with [APCA](https://github.com/Myndex/apca-w3)). Omitting the ramp uses the theme's neutral ramp. On a colored parent, neutral steps keep the parent's color: `huet-bg-20` on a blue card is a deeper or paler blue, blending into the neutral ramp only near 100. Hue classes such as `huet-text-red-100` aim for each hue's signal lightness (see [Themes](#themes)). The `white` ramp chooses a discrete color from the background, ignoring the local amount.
 
@@ -80,7 +83,7 @@ By default, every explicit property is relative to the nearest parent background
 <button class="huet-bg-blue-20 huet-bg/text-100 huet-bg/border-red-60">Save</button>
 ```
 
-`bg/text`, `bg/border`, and `bg/outline` preserve the original `bg/fg`, `bg/b`, and `bg/o` reference semantics. Class ordering does not matter: the background is resolved first. Without an explicit background, the own-background and parent references are equivalent. Use one class per color property. Referencing other properties as a source is not supported in this first class API.
+`bg/text`, `bg/border`, `bg/outline`, `bg/ring`, `bg/fill`, and `bg/stroke` measure against the element's own background. The first three preserve the original `bg/fg`, `bg/b`, and `bg/o` reference semantics. Class ordering does not matter: the background is resolved first. Without an explicit background, the own-background and parent references are equivalent. Use one class per color property. Referencing other properties as a source is not supported in this first class API.
 
 ### Static checking
 
@@ -94,7 +97,7 @@ validateClasses("p-4 huet-text-blu-100"); // Unknown Huet class
 validateClasses("huet-text-60 huet-bg/text-100"); // Conflicting text classes
 validateClasses("huet-bg-10 hover:huet-bg-20"); // Fine: one background per variant
 validateClasses("huet-bg-25"); // Not an amount; suggests huet-bg-20 or huet-bg-30
-validateClasses("hover:huet-bg-20/50"); // Opacity modifiers aren't supported; says what to use instead
+validateClasses("hover:huet-bg-20/50"); // Opacity modifiers aren't supported; suggests the matching solid amount, hover:huet-bg-10
 validateClasses("bg-huet-blue"); // A background Huet can't track; suggests huet-bg-blue-20
 ```
 
@@ -107,11 +110,29 @@ The CLI checks literal tokens, including comments/strings, and exits nonzero for
 These are errors, and each message says what to write instead:
 
 - Amounts other than the 13 above, such as `huet-bg-25`. The message names the two closest amounts.
-- Opacity modifiers, such as `huet-bg-20/50`. A see-through color no longer has the contrast Huet chose for it; use a lower amount.
+- Opacity modifiers, such as `huet-bg-20/50`. A see-through color no longer has the contrast Huet chose for it. The message names the solid amount that looks most like it, worked out with the solver (see [Opacity](#opacity)).
+- Scrim opacities that aren't a multiple of 5, and variants on scrims, such as `huet-scrim/37` or `dark:huet-scrim/80` (see [Scrims](#scrims)).
+- `bg-black/N`, which `huet/tailwind.css` leaves without a color. Use `huet-scrim/N`.
 - Background variants that style another element or a pseudo-element, such as `*:huet-bg-10`, `[&>li]:huet-bg-10` or `before:huet-bg-10`. Put the class on that element instead.
 - Variants on the first-pass classes (`huet-surface-*`, `huet-text`, `huet-muted`, `huet-border`, `huet-focus`, `huet-text-HUE`). Use an explicit amount (`hover:huet-bg-20`) or a [token utility](#tailwind-v4) (`hover:text-huet-muted`).
 
-`mountTheme()` checks every class in the tree before writing any colors. An invalid class at mount throws and leaves the tree unchanged. An invalid class added later is reported as an uncaught error, colors stay as they were, and the root gets a `data-huet-error` attribute with the messages until the class is fixed.
+### Opacity
+
+Huet classes don't take Tailwind's opacity modifiers, because a see-through color doesn't keep the contrast Huet chose for it. Write the solid amount that looks the same instead. `solidClass()` and `solidAmount()` work it out with the solver: they composite the translucent color over the page background as a browser would, then pick the amount closest to it in OKLab. They're for codemods that migrate translucent Tailwind colors, and the error messages use them too.
+
+```ts
+import { solidAmount, solidClass, themes } from "huet";
+solidClass("hover:huet-bg-20/50"); // "hover:huet-bg-10"
+solidClass("aria-invalid:huet-ring-red-60/[.2]"); // "aria-invalid:huet-ring-red-10"
+solidAmount(100, 50); // 50: amount 100 at 50% opacity
+solidAmount(20, 50, "blue", { theme: themes.Sunset, backgrounds: [0] }); // on a dark Sunset page only
+```
+
+By default, colors are matched in the Base theme on light and dark pages together (`backgrounds: [1, 0]`). Pass `theme` and `backgrounds` to match on yours. The result is about amount × opacity, since amounts are equal steps in L*, but not exactly: compositing in sRGB isn't linear in L*. A codemod maps each Tailwind color to a Huet class first, then keeps its opacity: `bg-muted/50` → `huet-bg-20/50` → `huet-bg-10`. The `white` ramp has one color per background, so its match is a neutral amount. `solidClass()` writes it without a ramp.
+
+In development, `mountTheme()` checks every class in the tree before writing any colors. An invalid class at mount throws and leaves the tree unchanged. An invalid class added later is reported as an uncaught error, colors stay as they were, and the root gets a `data-huet-error` attribute with the messages until the class is fixed.
+
+Production builds skip these checks. Class names are source code, so development and `huet check` catch the mistakes, and leaving the checks and their messages out makes `mountTheme` about a fifth smaller. In production, a class Huet can't read paints nothing. Huet reads `process.env.NODE_ENV`, which Vite, Next.js, webpack and other bundlers set to `"production"` in a production build. Without a bundler, define `process.env.NODE_ENV` before loading Huet. Run `huet check` in CI so nothing invalid reaches production.
 
 ## Tailwind v4
 
@@ -152,6 +173,50 @@ Explicit-amount classes take any Tailwind variant, including stacked, custom and
 - Important works in either position: `huet-bg-20!` or `!huet-bg-20`.
 - Each color is computed for every combination of background states above it. More than 256 combinations for one element is an error. Variant backgrounds nested several deep multiply quickly.
 - Variants need `huet/tailwind.css`. Tailwind emits only the utilities a project uses. Without Tailwind, use classes without variants.
+
+### Rings
+
+Tailwind draws rings as box-shadows. `ring-2` sets the width and `huet-ring-*` sets the color (`--tw-ring-color`). Like a border, `huet-ring-*` is measured against the background around the element, and `huet-bg/ring-*` against the element's own background, for `ring-inset`.
+
+```html
+<button class="huet-bg-blue-20 focus-visible:ring-[3px] focus-visible:huet-ring-blue-60 aria-invalid:huet-ring-red-30">Save</button>
+<button class="huet-bg-20 focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:huet-ring-100">Cancel</button>
+<input class="huet-bg-10 ring-1 ring-inset huet-bg/ring-30" />
+```
+
+`ring-offset-N` paints a gap between the element and its ring in `--tw-ring-offset-color`, which is white unless something sets it. A Huet ring class sets it to the background the ring is measured against, so the gap blends into the surface on every theme, and you don't need `ring-offset-background`. Without Tailwind, `huet-ring-*` sets the same variables and draws nothing. Draw the ring yourself: `box-shadow: 0 0 0 2px var(--tw-ring-color)`.
+
+### Scrims
+
+A scrim is the see-through overlay behind a dialog, sheet or drawer, such as shadcn's `bg-black/50`. `huet-scrim` paints the theme's darkest color at 50% opacity, and `huet-scrim/N` at N%, for N a multiple of 5 from 0 to 100. `mountTheme()` and `themeCss()` write that color as `--huet-scrim`.
+
+```html
+<div class="fixed inset-0 z-50 huet-scrim/50"></div>
+<div role="dialog" class="huet-bg-0 fixed top-1/2 left-1/2 …">…</div>
+```
+
+A scrim isn't a surface: Huet doesn't track it as a background, so colors inside it are solved against the background under it. Put the dialog beside the scrim, not inside it, as shadcn does. A scrim conflicts with a Huet background on the same element. It's plain CSS in `huet/styles.css`, so it takes no Tailwind variants, and it follows the theme in dark mode on its own. A portaled scrim needs `--huet-scrim` too: render the portal inside the mounted root, or put `themeCss()` on `:root`. `huet/tailwind.css` removes Tailwind's palette, so `bg-black/50` paints nothing, and `validateClasses()` and `huet check` report it with the `huet-scrim` to use instead.
+
+### tailwind-merge and cn()
+
+shadcn components, and many others, merge classes with `cn()`: clsx, then [tailwind-merge](https://github.com/dcastil/tailwind-merge), which drops a class when a later one overrides it, so `cn("p-2", className)` lets `className="p-4"` win. tailwind-merge doesn't know Huet classes, so `cn("huet-bg-20", "huet-bg-blue-20")` keeps both, and `mountTheme()` reports them as conflicting. `huet/tailwind-merge` puts each property's Huet classes in one conflict group per variant, as `validateClasses()` does:
+
+```ts
+// lib/utils.ts
+import { clsx, type ClassValue } from "clsx";
+import { twMerge } from "huet/tailwind-merge";
+
+export function cn(...inputs: ClassValue[]) {
+  return twMerge(clsx(inputs));
+}
+
+cn("huet-bg-20 hover:huet-bg-30", "huet-bg-blue-20"); // "hover:huet-bg-30 huet-bg-blue-20"
+cn("huet-text-60", "huet-bg/text-80"); // "huet-bg/text-80": both color text
+cn("huet-text-60", "text-huet-fg"); // "text-huet-fg": the last text color wins
+cn("huet-ring-60 ring-2", "huet-ring-red-60"); // "ring-2 huet-ring-red-60"
+```
+
+Each Huet property also conflicts with Tailwind's utility for that color (`bg-*`, `text-*`, `border-*`, `outline-*`, `ring-*`, `fill-*`, `stroke-*` colors), so the last one wins. Widths and sizes such as `border-2`, `ring-2` and `text-sm` don't conflict, and a side's color such as `border-t-huet-border` refines a Huet border instead of replacing it. If you already extend tailwind-merge, add `withHuet`: `extendTailwindMerge(yourExtension, withHuet)`. tailwind-merge 3 is an optional peer dependency: install it to use this entry.
 
 ## Form controls
 
