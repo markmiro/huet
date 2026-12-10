@@ -1,5 +1,7 @@
 import { Triple } from './color';
+import { Transform } from './mapping';
 import { Hue, Theme } from './theme';
+export { changesNothing, type Transform } from './mapping';
 export interface Coordinates {
     /** Position on the dark → light ramp: 0 is dark, 1 is light. */
     t: number;
@@ -36,11 +38,10 @@ export declare function recolorer(target: Theme, options?: RecolorOptions, media
      * so it's kept from one target theme to the next: dragging a color builds a
      * table for every frame.
      */
-    lut: (size: number) => Float32Array<ArrayBuffer>;
+    lut: (size: number) => Float32Array<ArrayBufferLike>;
 };
 /** A color on a theme's neutral ramp, or on a hue ramp at anchor chroma. */
 export declare function rampColor(theme: Theme, t: number, hue?: Hue): Triple;
-export type Transform = (r: number, g: number, b: number) => Triple;
 /**
  * Sample a transform on a size³ RGB lattice. Red varies fastest, matching
  * both the `.cube` format and WebGL's 3D texture layout.

@@ -34,6 +34,11 @@ export interface MountIframesOptions extends Pick<RecolorOptions, "source"> {
  * the pointer, so the iframe stays usable. Iframes added later are picked
  * up, and `destroy` removes the layers.
  *
+ * A theme that changes nothing for images, at `images.strength` 0 or with
+ * the source's own ramps, lays no layers: each iframe shows as it is, with
+ * `data-huet-recolored="original"`, until an update brings a theme that
+ * changes something.
+ *
  * The layers blend with whatever shows through the iframe, so an iframe with
  * a transparent background also shifts the page behind it. A theme
  * `contrast` below 1 doesn't fade iframes.

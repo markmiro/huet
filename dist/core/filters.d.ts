@@ -1,4 +1,4 @@
-import { Transform } from './recolor';
+import { Transform } from './mapping';
 /** Whether a computed `filter` value changes colors, rather than only blurring, shadowing, or fading. */
 export declare const changesColor: (filter: string) => boolean;
 /**

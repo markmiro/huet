@@ -42,6 +42,11 @@
       "import": "./dist/images.js",
       "require": "./dist/images.cjs"
     },
+    "./media": {
+      "types": "./dist/core/media.d.ts",
+      "import": "./dist/media.js",
+      "require": "./dist/media.cjs"
+    },
     "./internal": {
       "types": "./dist/internal.d.ts",
       "import": "./dist/internal.js",
@@ -55,6 +60,7 @@
     "./styles.css": "./dist/styles.css",
     "./tailwind.css": "./dist/tailwind.css",
     "./forms.css": "./dist/forms.css",
+    "./media.css": "./dist/media.css",
     "./package.json": "./package.json"
   },
   "files": [

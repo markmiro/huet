@@ -40,6 +40,11 @@ export interface MountVideosOptions extends Omit<ImageOptions, "renderer"> {
  * CORS headers and a `crossorigin` attribute; `readableUrl` can route it
  * through your own origin instead. A theme `contrast` below 1 doesn't fade
  * videos, since the original is underneath the canvas.
+ *
+ * A theme that changes nothing for images, at `images.strength` 0 or with
+ * the source's own ramps, draws no canvases: each video shows as it is, with
+ * `data-huet-recolored="original"`, until an update brings a theme that
+ * changes something. The original keeps showing until then.
  */
 export declare function mountVideos(root: ParentNode & Node, theme: Theme, options?: MountVideosOptions): {
     /** Recolor every video into a new theme, optionally with new options. */

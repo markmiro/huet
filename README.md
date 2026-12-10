@@ -13,7 +13,9 @@ pnpm add huet   # or: npm install huet
 | Entry point | Contents |
 | --- | --- |
 | `huet` | The `Theme` type, preset `themes`, `mountTheme`, `themeCss`, `checkTheme`, class validation |
-| `huet/images` | `mountImages`, `mountSvgs`, `mountVideos`, `mountIframes`, `recolorImage`, and the lower-level recoloring functions |
+| `huet/media` | `recolorMedia`, one call that recolors a page's images, SVGs, videos and iframes. Small: each kind's recoloring code loads when a theme first changes it and the page has one |
+| `huet/media.css` | Hides media before first paint, until `recolorMedia` takes them over |
+| `huet/images` | `mountImages`, `mountSvgs`, `mountVideos`, `mountIframes`, `recolorImage`, `changesNothing`, and the lower-level recoloring functions |
 | `huet/styles.css` | Huet's class styles |
 | `huet/tailwind.css` | The same styles as a Tailwind v4 bridge |
 | `huet/forms.css` | Optional minimal styles for native form controls, drawn from the theme |
@@ -348,27 +350,75 @@ A two-color OKLab ramp is a plain mix of its ends. Sunset and Astro are also in 
 
 ## Themed images
 
-`huet/images` recolors images into a theme. Each pixel is read as a position on Huet's default ramps (lightness along the neutral ramp, plus weights on the two nearest hue ramps) and written back at the same position in your theme. Grays follow your neutral ramp, and greens become your green.
+Huet recolors images into a theme. Each pixel is read as a position on Huet's default ramps (lightness along the neutral ramp, plus weights on the two nearest hue ramps) and written back at the same position in your theme. Grays follow your neutral ramp, and greens become your green. Inline SVGs, videos and iframes take on the theme the same way, as far as each allows.
+
+### One call for all media
+
+`recolorMedia` from `huet/media` recolors every kind at once. Call it again whenever the theme or the options change; the latest call wins, so there's no mount to keep or update to branch on:
 
 ```ts
 import { mountTheme, themes, type Theme } from "huet";
-import { mountImages } from "huet/images";
+import { recolorMedia } from "huet/media";
 
 const colors = mountTheme(document.body, themes.Sunset);
-const images = mountImages(document.body, themes.Sunset, { hoverOriginal: true });
+recolorMedia(document.body, themes.Sunset); // <img>, <svg>, <video> and <iframe> marked data-huet-recolor
 
-// Switch themes later: update both mounts. Images don't depend on the background.
+// Switch themes later. Images don't depend on the background.
 const paper: Theme = { neutral: ["#302723", "#f1e4cd"] };
 colors.update(paper);
-images.update(paper);
-// On unmount: images.destroy() removes the canvases and shows the original images.
+recolorMedia(document.body, paper);
 ```
 
 ```html
 <img data-huet-recolor src="/photo.jpg" alt="" />
+<main data-huet-recolor>…every image, SVG, video and iframe inside…</main>
 ```
 
-`mountImages` draws each matching image, recolored, into a `<canvas>` inserted right after it, and hides the `<img>` (`display: none`). The image's `src` and `srcset` are left alone. The canvas copies the image's `class` and inline `style` and gets `role="img"` with the image's `alt` as its label; later changes to `class`, `alt`, and `title` carry over. Size images with CSS, since `width` and `height` attributes don't carry over. `mountImages` picks up images that are added later or whose `src` changes, and it waits for `srcset` to choose a size first. A theme `contrast` below 1 fades the canvases toward what's behind them, through their alpha, so at 0 they're gone; `recolorImage` ignores it. Options:
+A theme that changes nothing for media, such as the default ramps (the `Base` preset) or `images: { strength: 0 }`, shows the originals, and the page stays watched for the next theme. `huet/media` itself is small, about 5 KB gzipped on top of Huet's core: it checks options and whether a theme changes anything. Each kind's recoloring code (mounts, lookup tables, WebGL) loads on its own, the first time a theme changes that kind and the page has one of its elements, from 1 KB gzipped for iframes to about 3 KB for videos or SVGs, plus about 5 KB they share. A page that starts on a theme that changes nothing downloads none of it, and a page without videos never downloads the video code. A kind still waiting watches the page for its first element, so a video added later still loads its code and is recolored.
+
+| Option | Default | Effect |
+| --- | --- | --- |
+| `images`, `svgs`, `videos`, `iframes` | `true` | `false` turns that kind off and puts its originals back. An object turns it on with options of its own, which override the shared ones below |
+| `hoverOriginal` | `true` | Show the original while the pointer is over an image, video or iframe, which is how a video's controls and an iframe's content are used. SVGs don't have it |
+| `proxies` | None | `{ "/proxy/cdn": "https://cdn.example.com" }`: same-origin paths that serve hosts without CORS headers. Images and videos from those hosts are read through them |
+| `readableUrl` | The URL itself | `(src) => string \| null`, for routing `proxies` can't express (see [Images](#images)). Pass one or the other |
+| `invert`, `source` | `false`, black to white | As for each mount below |
+| `lutSize`, `renderer` | `17`, `"gpu"` | As for images and videos below |
+
+Each kind's options are the ones its mount takes, such as `images: { selector: ".post img" }`; `selector` defaults to `data-huet-recolor` on the element or a wrapper. Options are checked on every call, before anything on the page changes: an unknown name (`image: false`), an option a kind doesn't have (`svgs: { hoverOriginal: true }`), both `proxies` and `readableUrl`, or a root that overlaps another `recolorMedia` root throws. A kind whose options change starts over; the others carry on.
+
+```ts
+// A visitor's settings, one switch per kind.
+const kinds = { images: true, svgs: true, videos: false, iframes: true };
+recolorMedia(document.body, theme, { ...kinds, proxies: { "/proxy/s3": "https://my-bucket.s3.amazonaws.com" } });
+
+const media = recolorMedia(document.body, theme);
+await media.ready(); // code for the kinds on the page loaded, every image and video poster drawn
+media.destroy(); // originals back; a later call starts over
+```
+
+Server-rendered pages paint media before any script runs. To hide them from the first paint, import `huet/media.css` and mark `<html>` in a `<head>` script when a theme will recolor them. The first `recolorMedia` call removes the mark once its mounts hide what they're still drawing:
+
+```html
+<link rel="stylesheet" href="huet/media.css" />
+<script>
+  if (localStorage.getItem("theme") !== "base") document.documentElement.setAttribute("data-huet-media-pending", "");
+</script>
+```
+
+The rest of this section covers the mounts `recolorMedia` drives, from `huet/images`, for when you need one on its own.
+
+### Images
+
+```ts
+import { mountImages } from "huet/images";
+
+const images = mountImages(document.body, themes.Sunset, { hoverOriginal: true });
+images.update(paper);
+// On unmount: images.destroy() removes the canvases and shows the original images.
+```
+
+`mountImages` draws each matching image, recolored, into a `<canvas>` laid over its content box, like a video's (see [Videos](#videos)): inside its border and padding, with the same rounded corners, `object-fit`, `object-position`, `opacity` and `visibility`. The `<img>` stays in the page as it was, with its `src`, `srcset`, attributes and listeners, so galleries, lightboxes and screen readers still see the real image. It keeps its border, background and shadow too; only its own pixels move out of view (`object-position`). The canvas ignores the pointer and is hidden from assistive technology, so clicks, hovers and the image's `alt` belong to the `<img>`. Changes to the image's `class` carry over. Like a video's canvas, it follows the image's size and place, but not a `transform` on the image itself. `mountImages` picks up images that are added later or whose `src` changes, and it waits for `srcset` to choose a size first. A theme `contrast` below 1 fades the canvases toward what's behind them, through their alpha, so at 0 they're gone; `recolorImage` ignores it.
 
 How strongly images take on the theme, and how much of its tint, are part of the theme: its `images` field (see [Themes](#themes)). Options:
 
@@ -382,7 +432,7 @@ How strongly images take on the theme, and how much of its tint, are part of the
 | `renderer` | `"gpu"` | `"gpu"` renders with WebGL2 and falls back to the CPU without it; `"cpu"` always uses the CPU. `hasGpu()` tells you which one `"gpu"` gets |
 | `readableUrl` | The URL itself | `(src) => string \| null`: where Huet can read an image's pixels, given its absolute URL. Return another URL, such as your own origin's proxy for a host without CORS headers, or `null` to keep the original. Another URL is fetched with `crossOrigin = "anonymous"`; the `<img>` keeps its `src` |
 
-Images whose original hasn't been recolored yet are hidden (`visibility: hidden`, so layout doesn't shift) until the recolored copy is ready to paint, so the original never flashes. Theme updates redraw the canvases in place, at most once per frame, so a dragged slider doesn't queue work. Images more than a screen away from the viewport are redrawn when they scroll near it; `await images.ready()` draws them right away. Once an image is handled, it gets `data-huet-recolored`, set to `"original"` if it couldn't be read. Server-rendered pages can paint images before the script runs; to hide them from the first paint while mounted, add:
+Images whose original hasn't been recolored yet are hidden (`visibility: hidden`, so layout doesn't shift) until the recolored copy is ready to paint, so the original never flashes. Theme updates redraw the canvases in place, at most once per frame, so a dragged slider doesn't queue work. Images more than a screen away from the viewport are redrawn when they scroll near it; `await images.ready()` draws them right away. Once an image is handled, it gets `data-huet-recolored`: empty when its recolored copy shows, and `"original"` when the original does, because it couldn't be read or the theme changes nothing. Such a theme (see `changesNothing(theme)`) draws no canvases; the mount keeps watching, and when an update brings a theme that changes something, each original keeps showing until its copy is ready. To hide images from the first paint while mounted, use `huet/media.css` (see [One call for all media](#one-call-for-all-media)) or add:
 
 ```css
 img[data-huet-recolor]:not([data-huet-recolored]) { visibility: hidden; }
@@ -400,7 +450,7 @@ mountImages(document.body, sunset, {
 
 #### CSS filters
 
-A CSS `filter` paints after Huet, so `grayscale(1)` on an image, or on its wrapper, would turn the theme's tinted ramp back into plain gray. Both `mountImages` and `mountSvgs` therefore run the filter's color functions (`grayscale()`, `sepia()`, `saturate()`, `hue-rotate()`, `invert()`, `brightness()`, and `contrast()`) on each color before recoloring, then lift them from the element while it's recolored. A grayscale logo lands on the theme's neutral ramp, and with strength 0 it looks as it did with the filter. `blur()`, `drop-shadow()`, `opacity()`, and `url()` filters stay where they are.
+A CSS `filter` paints after Huet, so `grayscale(1)` on an image, or on its wrapper, would turn the theme's tinted ramp back into plain gray. Both `mountImages` and `mountSvgs` therefore run the filter's color functions (`grayscale()`, `sepia()`, `saturate()`, `hue-rotate()`, `invert()`, `brightness()`, and `contrast()`) on each color before recoloring, then lift them from the element while it's recolored. An image's own filter paints over the `<img>`, not the canvas laid over it, so there's nothing to lift: the canvas just takes the filter's other functions. A grayscale logo lands on the theme's neutral ramp, and with strength 0 it looks as it did with the filter. `blur()`, `drop-shadow()`, `opacity()`, and `url()` filters stay where they are.
 
 That covers filters on the image or SVG itself, and on ancestors whose only content is recolored images or SVGs, like an avatar's frame. A color filter on an ancestor that also shows other content, such as a card with a caption, can't be lifted without changing that content too, so Huet raises an error (through `reportError`, once per image) and recolors the image under it anyway. Move the filter onto the image, or onto a wrapper around only it. Filters are read whenever an image is drawn or an SVG is mapped, which includes every theme update.
 
@@ -415,7 +465,7 @@ const svgs = mountSvgs(document.body, sunset); // recolors <svg data-huet-recolo
 svgs.update(paper);
 ```
 
-Solid fills, strokes, and gradient stops are mapped, including the black that SVG paints by default. Their alpha is kept, as are `none`, paint servers (`url(#gradient)`), and `opacity`, `fill-opacity`, and `stop-opacity`. Paints that use `currentColor` or a CSS variable, whether declared on the element or inherited, are left alone, since the page's CSS already themes them. Mapped colors are written where the original came from: as presentation attributes (`fill="…"`) for attribute and default paints, so the page's CSS rules, `:hover` included, still outrank them, and as inline styles for paints set in CSS. They go on the SVG, on elements that declare their own paint, and on gradient stops; children that inherit a paint follow their parent. Each update maps the original paints, so switching themes never compounds. SVGs added later, or whose paints change, are recolored at the next frame, and removed or opted-out SVGs get their own styles back, as does every SVG on `destroy()`. `await svgs.ready()` applies pending changes right away. A theme `contrast` below 1 fades each recolored SVG as a whole, by scaling its `opacity`, so at 0 it's gone; an SVG inside another recolored one fades with it. Options are `selector` (default `svg[data-huet-recolor], [data-huet-recolor] svg`), `invert`, and `source`, as for images. Strength and tint come from the theme's `svgs`.
+Solid fills, strokes, and gradient stops are mapped, including the black that SVG paints by default. Their alpha is kept, as are `none`, paint servers (`url(#gradient)`), and `opacity`, `fill-opacity`, and `stop-opacity`. Paints that use `currentColor` or a CSS variable, whether declared on the element or inherited, are left alone, since the page's CSS already themes them. Mapped colors are written where the original came from: as presentation attributes (`fill="…"`) for attribute and default paints, so the page's CSS rules, `:hover` included, still outrank them, and as inline styles for paints set in CSS. They go on the SVG, on elements that declare their own paint, and on gradient stops; children that inherit a paint follow their parent. Each update maps the original paints, so switching themes never compounds. A theme that changes nothing for SVGs, at `svgs.strength` 0 or with the source's own ramps, leaves their paints alone. SVGs added later, or whose paints change, are recolored at the next frame, and removed or opted-out SVGs get their own styles back, as does every SVG on `destroy()`. `await svgs.ready()` applies pending changes right away. A theme `contrast` below 1 fades each recolored SVG as a whole, by scaling its `opacity`, so at 0 it's gone; an SVG inside another recolored one fades with it. Options are `selector` (default `svg[data-huet-recolor], [data-huet-recolor] svg`), `invert`, and `source`, as for images. Strength and tint come from the theme's `svgs`.
 
 When the markup can't carry the attribute, as with SVGs from a CMS or `dangerouslySetInnerHTML`, mark a wrapper instead: `<div data-huet-recolor>` recolors every SVG inside it. Raster `<image>` elements inside a recolored SVG are recolored like images, with the theme's `svgs` settings: each one's `href` points to a recolored copy while it's mounted, and it stays hidden until the first copy is ready. On later updates it keeps the last copy until the new one is ready, so it doesn't flash. Rasters that can't be read (cross-origin without CORS) keep their colors, and Huet raises an error for each. See [CSS filters](#css-filters) for SVGs shown under a `filter`.
 
@@ -436,7 +486,7 @@ A video has to keep playing, so instead of replacing it, `mountVideos` lays a `<
 
 The canvas is absolutely positioned, so it follows the video when the video or its positioned ancestor resizes, but not after a layout shift that resizes neither. A `transform` on the video itself isn't copied. A theme `contrast` below 1 doesn't fade videos, since the original is under the canvas.
 
-Videos need WebGL2; without it they keep their colors, as do videos that fail to load. Like images, their pixels are only readable from another origin with CORS headers and a `crossorigin` attribute. For a video it can't read, Huet keeps the original and raises an error (through `reportError`) saying how to fix it. `readableUrl` works as for images, except that the video itself switches to the readable URL, at the same time and play state, and keeps it after `destroy()`, since switching back would load the video again. If that URL fails to load, the video goes back to its original source, unrecolored, and Huet raises an error. Once a video is handled it gets `data-huet-recolored`, set to `"original"` if it isn't recolored. Options are `selector` (default `video[data-huet-recolor], [data-huet-recolor] video`), `hoverOriginal`, `readableUrl`, `invert`, `source` and `lutSize`. `await videos.ready()` waits for posters and draws every video that has a frame or poster to show; it doesn't wait for a video's first frame to load.
+Videos need WebGL2; without it they keep their colors, as do videos that fail to load. Like images, their pixels are only readable from another origin with CORS headers and a `crossorigin` attribute. For a video it can't read, Huet keeps the original and raises an error (through `reportError`) saying how to fix it. `readableUrl` works as for images, except that the video itself switches to the readable URL, at the same time and play state, and keeps it after `destroy()`, since switching back would load the video again. If that URL fails to load, the video goes back to its original source, unrecolored, and Huet raises an error. Once a video is handled it gets `data-huet-recolored`, set to `"original"` if it isn't recolored, as with a theme that changes nothing, which draws no canvases. Options are `selector` (default `video[data-huet-recolor], [data-huet-recolor] video`), `hoverOriginal`, `readableUrl`, `invert`, `source` and `lutSize`. `await videos.ready()` waits for posters and draws every video that has a frame or poster to show; it doesn't wait for a video's first frame to load.
 
 ### Iframes
 
@@ -449,7 +499,7 @@ const iframes = mountIframes(document.body, sunset, { hoverOriginal: true }); //
 iframes.update(paper);
 ```
 
-Black and white land exactly where the theme puts them, so an embed's background, text and borders take on the theme's neutral ramp. Midtones are off by however much the theme's mapping curves, and saturated colors shift per channel instead of moving to the theme's hues: a red button stays red. A channel that the theme makes darker at white than at black can't be drawn this way, so it stays at its black value. The layers ignore the pointer, so the iframe stays usable; `hoverOriginal` hides them while the pointer is over it. They're placed like a video's canvas (see [Videos](#videos)), and they blend with whatever shows through the iframe, so an iframe with a transparent background also shifts the page behind it. A theme `contrast` below 1 doesn't fade iframes. Options are `selector` (default `iframe[data-huet-recolor], [data-huet-recolor] iframe`), `hoverOriginal` and `source`.
+Black and white land exactly where the theme puts them, so an embed's background, text and borders take on the theme's neutral ramp. Midtones are off by however much the theme's mapping curves, and saturated colors shift per channel instead of moving to the theme's hues: a red button stays red. A channel that the theme makes darker at white than at black can't be drawn this way, so it stays at its black value. The layers ignore the pointer, so the iframe stays usable; `hoverOriginal` hides them while the pointer is over it. They're placed like a video's canvas (see [Videos](#videos)), and they blend with whatever shows through the iframe, so an iframe with a transparent background also shifts the page behind it. A theme `contrast` below 1 doesn't fade iframes. A theme that changes nothing lays no layers, and marks each iframe `data-huet-recolored="original"`. Options are `selector` (default `iframe[data-huet-recolor], [data-huet-recolor] iframe`), `hoverOriginal` and `source`.
 
 `blendLayers(theme)` returns the two colors, `{ multiply, screen }`, without touching the page. It's a pure function, so you can also call it at build time and paint the layers with CSS, which applies them before any script runs:
 
