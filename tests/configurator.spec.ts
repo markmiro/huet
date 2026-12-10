@@ -119,3 +119,29 @@ test("host page CSS doesn't leak into the configurator", async ({ page }) => {
 
   expect(await measure()).toEqual(before);
 });
+
+test("screen flare spaces dark-mode fills", async ({ page }) => {
+  await page.goto("/youtube");
+  await page.evaluate(() => localStorage.setItem("huet-demo:theme", JSON.stringify({
+    theme: { neutral: ["#000000", "#ffffff"], colorModel: "lab" }, background: 0,
+  })));
+  await page.reload();
+  const pill = page.getByRole("button", { name: "Share", exact: true });
+  // The fill may be any CSS color syntax, so read it back as sRGB.
+  const fill = () => pill.evaluate((el) => {
+    const pixel = document.createElement("canvas").getContext("2d")!;
+    pixel.fillStyle = getComputedStyle(el).backgroundColor;
+    pixel.fillRect(0, 0, 1, 1);
+    return `rgb(${[...pixel.getImageData(0, 0, 1, 1).data.slice(0, 3)].join(", ")})`;
+  });
+  // huet-bg-5 on black, spaced for the default 2.2% flare
+  await expect.poll(fill).toBe("rgb(26, 26, 26)");
+  await openConfigurator(page, "Edit Theme");
+  await setPercent(page, "Blending and contrast", "Screen flare", 0);
+  await expect.poll(fill).toBe("rgb(17, 17, 17)");
+  await expect(configurator(page).getByRole("button", { name: "Blending and contrast (1 changed)" })).toHaveCount(1);
+  // Back at the default, it's left out of the theme
+  await setPercent(page, "Blending and contrast", "Screen flare", 2.2);
+  await expect.poll(fill).toBe("rgb(26, 26, 26)");
+  await expect(configurator(page).getByRole("button", { name: "Blending and contrast", exact: true })).toHaveCount(1);
+});

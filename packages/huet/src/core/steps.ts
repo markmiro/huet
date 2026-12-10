@@ -1,5 +1,5 @@
 import chroma from "chroma-js";
-import { fromOklab, lightness, luminance, mix, rgb, textEnd, toOklab } from "./color";
+import { defaultFlare, flaredLightness, fromOklab, luminance, mix, rgb, textEnd, toOklab } from "./color";
 
 /*
   The solver behind explicit amounts: `huet-bg-25`, `huet-text-red-100`,
@@ -43,12 +43,13 @@ const shadeOf = (lab: chroma.Color | [number, number, number]): Shade => {
 const shadeOfHex = (hex: string) => shadeOf(chroma(hex).lab());
 
 /**
- * Travel along the same OKLab path, spacing strengths by equal CIE L* steps.
- * Raw OKLab interpolation crushes small steps near black, because OKLab's
- * lightness is steep there. L* is linear in luminance near black, so equal
+ * Travel along the same OKLab path, spacing strengths by equal steps of L*
+ * with screen flare (`flaredLightness`). Raw OKLab interpolation crushes
+ * small steps near black, because OKLab's lightness is steep there, and plain
+ * L* steps are too small to see there on a real screen. With flare, equal
  * strength steps look about equally far apart on either polarity.
  */
-function mixSignal(background: string, target: string, amount: number) {
+function mixSignal(background: string, target: string, amount: number, lightness: (hex: string) => number) {
   if (amount === 0) return background;
   if (amount === 1) return target;
   const bgL = lightness(background), endL = lightness(target);
@@ -94,11 +95,16 @@ export interface StepOptions {
   contrast?: number;
   /** Where hue steps aim on light and dark backgrounds. */
   signalLightness?: { onLight: number; onDark: number };
+  /** Screen flare that amounts are spaced for, as a fraction of white's luminance. See `flaredLightness`. */
+  flare?: number;
 }
 
-export function stepper({ neutral, colorModel, colors, contrast = 1, signalLightness = defaultSignalLightness }: StepOptions) {
+export function stepper({ neutral, colorModel, colors, contrast = 1, signalLightness = defaultSignalLightness, flare = defaultFlare }: StepOptions) {
   if (!Number.isFinite(contrast) || contrast < 0 || contrast > 2)
     throw new RangeError("contrast must be between 0 and 2");
+  if (!Number.isFinite(flare) || flare < 0 || flare > 1)
+    throw new RangeError("flare must be between 0 and 1");
+  const lightness = (hex: string) => flaredLightness(hex, flare);
   const dark = neutral[0], light = neutral[neutral.length - 1];
   const neutralScale = chroma.scale([...neutral]).mode(colorModel as chroma.InterpolationMode).correctLightness();
   const samples = Array.from({ length: 257 }, (_, i) => {
@@ -152,13 +158,13 @@ export function stepper({ neutral, colorModel, colors, contrast = 1, signalLight
   };
 
   /**
-   * Equal L* steps along the neutral ramp toward the end text reads better
+   * Equal flared L* steps along the neutral ramp toward the end text reads better
    * against. On a colored parent, the steps keep its tint, fading it out by
    * the end of the ramp, so gray on a blue card is a deeper or paler blue.
    */
   const neutralStep = (parent: Shade, amount: number): Shade => {
     const { lighter, bgL, tinted } = parentOf(parent);
-    // Strength spans this background's available range in equal L* steps.
+    // Strength spans this background's available range in equal flared L* steps.
     const available = Math.abs((lighter ? lightEnd : darkEnd).lightness - bgL);
     if (available <= 1e-10) return parent;
     const target = available * amount;
@@ -205,7 +211,7 @@ export function stepper({ neutral, colorModel, colors, contrast = 1, signalLight
       target = fromOklab([targetL, a, b]);
     }
     if (!onSide(target)) target = parent.hex;
-    let hex = mixSignal(parent.hex, target, amount);
+    let hex = mixSignal(parent.hex, target, amount, lightness);
     if (!onSide(hex)) hex = parent.hex;
     return shadeOfHex(hex);
   };
