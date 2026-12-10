@@ -30,11 +30,13 @@
     ".": "./src/core/index.ts",
     "./core": "./src/core/index.ts",
     "./images": "./src/core/images.ts",
+    "./media": "./src/core/media.ts",
     "./internal": "./src/internal.ts",
     "./tailwind-merge": "./src/tailwind-merge.ts",
     "./styles.css": "./src/core/styles.css",
     "./tailwind.css": "./src/core/tailwind.css",
     "./forms.css": "./src/core/forms.css",
+    "./media.css": "./src/core/media.css",
     "./package.json": "./package.json"
   },
   "publishConfig": {
@@ -57,6 +59,11 @@
         "import": "./dist/images.js",
         "require": "./dist/images.cjs"
       },
+      "./media": {
+        "types": "./dist/core/media.d.ts",
+        "import": "./dist/media.js",
+        "require": "./dist/media.cjs"
+      },
       "./internal": {
         "types": "./dist/internal.d.ts",
         "import": "./dist/internal.js",
@@ -70,6 +77,7 @@
       "./styles.css": "./dist/styles.css",
       "./tailwind.css": "./dist/tailwind.css",
       "./forms.css": "./dist/forms.css",
+      "./media.css": "./dist/media.css",
       "./package.json": "./package.json"
     },
     "bin": {

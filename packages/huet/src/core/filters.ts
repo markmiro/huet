@@ -1,5 +1,5 @@
 import type { Triple } from "./color";
-import type { Transform } from "./recolor";
+import type { Transform } from "./mapping";
 
 /*
   A CSS `filter` runs after an element paints, so it also changes colors Huet

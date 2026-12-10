@@ -1,8 +1,10 @@
 import { test, expect } from "@playwright/test";
-import { openConfigurator, openSettings, setPercent } from "./helpers/configurator";
+import { openConfigurator, openSettings, pickTheme, setPercent } from "./helpers/configurator";
 
 test("image controls recolor, persist and restore originals", async ({ page }) => {
   await page.goto("/images.html");
+  // Base, the default theme, changes nothing in images, so start from one that does.
+  await pickTheme(page, "Sunset");
   const dialog = await openConfigurator(page, "Edit Theme");
   const toggle = dialog.getByRole("switch", { name: "Theme images", exact: true });
   // Themes without image settings recolor images.
@@ -27,6 +29,9 @@ test("image controls recolor, persist and restore originals", async ({ page }) =
 test("the SVG switch recolors inline SVGs on its own and restores their paints", async ({ page }) => {
   await page.goto("/images.html");
   const sun = page.locator("#landscape circle");
+  // Base, the default theme, leaves SVGs as they are.
+  await expect(sun).toHaveAttribute("fill", "#f4b400");
+  await pickTheme(page, "Sunset");
   await expect(sun).toHaveAttribute("fill", /^rgb\(/);
   const dialog = await openConfigurator(page, "Edit Theme");
   // Turning image theming off leaves SVGs themed.

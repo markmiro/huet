@@ -46,7 +46,7 @@ async function setup(page: Page) {
   });
 }
 
-test("mountVideos recolors frames and the poster, follows the theme and hover, and cleans up", async ({ page }) => {
+test("mountVideos recolors frames and the poster, follows the theme and hover, shows originals for a theme that changes nothing, and cleans up", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await setup(page);
@@ -97,12 +97,23 @@ test("mountVideos recolors frames and the poster, follows the theme and hover, a
       await new Promise((r) => requestAnimationFrame(r));
       const original = frame(video, canvas);
       const sunsetDiff = difference(original, frame(canvas, canvas));
+
+      // A theme that changes nothing shows the original, with no canvas.
       mount.update({ neutral: ["#000000", "#ffffff"] });
+      const off = {
+        canvases: root.querySelectorAll("canvas").length,
+        marker: video.getAttribute("data-huet-recolored"),
+        visible: getComputedStyle(video).visibility,
+      };
+      // Back to a theme: the video is never hidden, since it has a frame to draw at once.
+      mount.update(sunset);
+      const held = getComputedStyle(video).visibility;
       await mount.ready();
-      const identityDiff = difference(original, frame(canvas, canvas));
+      const back = video.nextElementSibling as HTMLCanvasElement;
+      const backDiff = difference(frame(video, back), frame(back, back));
+      const backMarker = video.getAttribute("data-huet-recolored");
 
       // Playing draws new frames; hovering stops drawing and shows the original.
-      mount.update(sunset);
       await video.play();
       let draws = 0;
       const count = () => {
@@ -112,12 +123,12 @@ test("mountVideos recolors frames and the poster, follows the theme and hover, a
       video.requestVideoFrameCallback(count);
       await until(() => draws > 5);
       video.dispatchEvent(new PointerEvent("pointerenter"));
-      const hovered = getComputedStyle(canvas).visibility;
-      const before = frame(canvas, canvas);
+      const hovered = getComputedStyle(back).visibility;
+      const before = frame(back, back);
       await until(() => draws > 15);
-      const frozen = difference(before, frame(canvas, canvas)) === 0;
+      const frozen = difference(before, frame(back, back)) === 0;
       video.dispatchEvent(new PointerEvent("pointerleave"));
-      const left = getComputedStyle(canvas).visibility;
+      const left = getComputedStyle(back).visibility;
       video.pause();
 
       mount.destroy();
@@ -125,7 +136,10 @@ test("mountVideos recolors frames and the poster, follows the theme and hover, a
         posterDiff,
         placed,
         sunsetDiff,
-        identityDiff,
+        off,
+        held,
+        backDiff,
+        backMarker,
         hovered,
         frozen,
         left,
@@ -148,7 +162,10 @@ test("mountVideos recolors frames and the poster, follows the theme and hover, a
     visible: "visible",
   });
   expect(result.sunsetDiff).toBeGreaterThan(20);
-  expect(result.identityDiff).toBeLessThan(6);
+  expect(result.off).toEqual({ canvases: 0, marker: "original", visible: "visible" });
+  expect(result.held).toBe("visible");
+  expect(result.backDiff).toBeGreaterThan(20);
+  expect(result.backMarker).toBe("");
   expect(result.hovered).toBe("hidden");
   expect(result.frozen).toBe(true);
   expect(result.left).toBe("visible");
@@ -216,7 +233,7 @@ test("mountImages reads another origin through readableUrl, and keeps originals 
   expect(result).toEqual({ routed: "", routedCanvas: true, src: true, refused: "original" });
 });
 
-test("mountIframes lays blend layers over iframes, follows the theme and hover, and cleans up", async ({ page }) => {
+test("mountIframes lays blend layers over iframes, follows the theme and hover, shows originals for a theme that changes nothing, and cleans up", async ({ page }) => {
   await setup(page);
   const result = await page.evaluate(async () => {
     const { images } = window as any;
@@ -248,16 +265,29 @@ test("mountIframes lays blend layers over iframes, follows the theme and hover, 
     iframe.dispatchEvent(new PointerEvent("pointerenter"));
     const hovered = layers.map((l) => getComputedStyle(l).visibility);
     iframe.dispatchEvent(new PointerEvent("pointerleave"));
+    // A theme that changes nothing lays no layers, even over iframes added meanwhile.
     mount.update({ neutral: ["#000000", "#ffffff"] });
-    const identity = layers.map((l) => l.style.background);
-    // Iframes added later get layers too.
     const added = document.createElement("iframe");
     added.setAttribute("data-huet-recolor", "");
     root.append(added);
     await new Promise((r) => setTimeout(r));
+    const identity = {
+      layers: root.querySelectorAll("[data-huet-iframe]").length,
+      markers: [iframe, added].map((el) => el.getAttribute("data-huet-recolored")),
+    };
+    mount.update(sunset);
     const addedLayers = added.nextElementSibling?.getAttribute("data-huet-iframe");
+    const markers = [iframe, added].map((el) => el.getAttribute("data-huet-recolored"));
     mount.destroy();
-    return { shown, hovered, identity, addedLayers, left: root.querySelectorAll("[data-huet-iframe]").length };
+    return {
+      shown,
+      hovered,
+      identity,
+      addedLayers,
+      markers,
+      left: root.querySelectorAll("[data-huet-iframe]").length,
+      leftMarkers: [iframe, added].map((el) => el.hasAttribute("data-huet-recolored")),
+    };
   });
   expect(result.shown.modes).toEqual(["multiply", "screen"]);
   expect(result.shown.backgrounds).toEqual(result.shown.expected);
@@ -266,9 +296,11 @@ test("mountIframes lays blend layers over iframes, follows the theme and hover, 
   expect(result.shown.radius).toBe("8px");
   expect(result.shown.pointer).toBe("none");
   expect(result.hovered).toEqual(["hidden", "hidden"]);
-  expect(result.identity).toEqual(["rgb(255, 255, 255)", "rgb(0, 0, 0)"]);
+  expect(result.identity).toEqual({ layers: 0, markers: ["original", "original"] });
   expect(result.addedLayers).toBe("multiply");
+  expect(result.markers).toEqual(["", ""]);
   expect(result.left).toBe(0);
+  expect(result.leftMarkers).toEqual([false, false]);
 });
 
 test("mountIframes recolors what an iframe paints, black and white exactly", async ({ page }) => {

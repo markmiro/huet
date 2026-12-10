@@ -1,5 +1,6 @@
 import { overlay, type Overlay } from "./overlay";
-import { recolorer, type RecolorOptions } from "./recolor";
+import { changesNothing, recolorer, type RecolorOptions } from "./recolor";
+import { defaultSelectors } from "./selectors";
 import type { Theme } from "./theme";
 
 /*
@@ -71,6 +72,11 @@ interface Entry {
  * the pointer, so the iframe stays usable. Iframes added later are picked
  * up, and `destroy` removes the layers.
  *
+ * A theme that changes nothing for images, at `images.strength` 0 or with
+ * the source's own ramps, lays no layers: each iframe shows as it is, with
+ * `data-huet-recolored="original"`, until an update brings a theme that
+ * changes something.
+ *
  * The layers blend with whatever shows through the iframe, so an iframe with
  * a transparent background also shifts the page behind it. A theme
  * `contrast` below 1 doesn't fade iframes.
@@ -80,11 +86,18 @@ export function mountIframes(
   theme: Theme,
   options: MountIframesOptions = {},
 ) {
-  const { selector = "iframe[data-huet-recolor], [data-huet-recolor] iframe", hoverOriginal = false, ...recolor } = options;
+  const { selector = defaultSelectors.iframes, hoverOriginal = false, ...recolor } = options;
   let settings: Pick<RecolorOptions, "source"> = recolor,
     colors = blendLayers(theme, settings),
+    off = changesNothing(theme, settings),
     disposed = false;
   const entries = new Map<HTMLIFrameElement, Entry>();
+  /** Iframes shown as they are, while the theme changes nothing. */
+  const originals = new Set<HTMLIFrameElement>();
+  const unmark = (iframe: HTMLIFrameElement) => {
+    originals.delete(iframe);
+    if (!entries.has(iframe)) iframe.removeAttribute("data-huet-recolored");
+  };
 
   const paint = (entry: Entry) => {
     entry.layers[0].style.background = colors.multiply;
@@ -123,11 +136,16 @@ export function mountIframes(
     if (root instanceof HTMLIFrameElement && root.matches(selector)) found.add(root);
     for (const iframe of root.querySelectorAll(selector))
       if (iframe instanceof HTMLIFrameElement) found.add(iframe);
+    for (const iframe of originals) if (off ? !found.has(iframe) : true) unmark(iframe);
     for (const [iframe, entry] of entries)
-      if (!found.has(iframe)) restore(iframe, entry);
+      if (off || !found.has(iframe)) restore(iframe, entry);
       // Moved iframes take their layers along.
       else if (iframe.nextSibling !== entry.layers[0]) entry.layer.place();
-    for (const iframe of found) if (!entries.has(iframe)) adopt(iframe);
+    for (const iframe of found)
+      if (off) {
+        originals.add(iframe);
+        iframe.setAttribute("data-huet-recolored", "original");
+      } else if (!entries.has(iframe)) adopt(iframe);
   };
 
   const observer = new MutationObserver(scan);
@@ -145,13 +163,17 @@ export function mountIframes(
       if (disposed) throw new Error("Cannot update a destroyed Huet iframe mount");
       if (nextOptions) settings = nextOptions;
       colors = blendLayers(next, settings);
+      const wasOff = off;
+      off = changesNothing(next, settings);
       for (const entry of entries.values()) paint(entry);
+      if (off !== wasOff) scan();
     },
     destroy() {
       if (disposed) return;
       disposed = true;
       observer.disconnect();
       for (const [iframe, entry] of entries) restore(iframe, entry);
+      for (const iframe of originals) unmark(iframe);
     },
   };
 }

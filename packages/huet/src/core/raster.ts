@@ -1,5 +1,5 @@
 import { GpuRecolor } from "./gpu";
-import { recolorer, type RecolorOptions } from "./recolor";
+import { applyLut, recolorer, type RecolorOptions } from "./recolor";
 import type { Theme } from "./theme";
 
 /*
@@ -43,3 +43,45 @@ export const gpuRecolor = () => {
   }
   return gpu;
 };
+
+type Source = HTMLImageElement | HTMLVideoElement | HTMLCanvasElement | ImageBitmap;
+const sizeOf = (source: Source) =>
+  source instanceof HTMLImageElement
+    ? [source.naturalWidth, source.naturalHeight]
+    : source instanceof HTMLVideoElement
+      ? [source.videoWidth, source.videoHeight]
+      : [source.width, source.height];
+
+/**
+ * Draw a decoded image, or a video's current frame, through a theme into a
+ * canvas (a new one unless `out` is given), on the GPU when WebGL2 is
+ * available unless `renderer: "cpu"`. Cross-origin sources need CORS headers
+ * and `crossOrigin` set, or the browser refuses to read them.
+ */
+export function recolorImage(
+  source: Source,
+  theme: Theme,
+  options: ImageOptions = {},
+  out = document.createElement("canvas"),
+): HTMLCanvasElement {
+  const [width, height] = sizeOf(source);
+  const { renderer: preferred = "gpu", ...lutOptions } = options;
+  const size = lutOptions.lutSize ?? 17;
+  const lut = lutFor(theme, lutOptions);
+  const renderer = preferred === "gpu" ? gpuRecolor() : null;
+  if (renderer) {
+    renderer.setLut(lut, size);
+    renderer.render(source, out, width, height);
+    return out;
+  }
+  // Resizing a canvas reallocates it, even to the same size.
+  if (out.width !== width) out.width = width;
+  if (out.height !== height) out.height = height;
+  const context = out.getContext("2d", { willReadFrequently: true })!;
+  context.clearRect(0, 0, width, height);
+  context.drawImage(source, 0, 0);
+  const pixels = context.getImageData(0, 0, width, height);
+  applyLut(pixels.data, lut, size);
+  context.putImageData(pixels, 0, 0);
+  return out;
+}
