@@ -20,12 +20,13 @@ export default defineConfig({
         index: "src/core/index.ts",
         images: "src/core/images.ts",
         internal: "src/internal.ts",
+        "tailwind-merge": "src/tailwind-merge.ts",
       },
       formats: ["es", "cjs"],
       fileName: (format, entryName) => `${entryName}.${format === "es" ? "js" : "cjs"}`,
     },
     rollupOptions: {
-      external: ["chroma-js"],
+      external: ["chroma-js", "tailwind-merge"],
     },
   },
 });
