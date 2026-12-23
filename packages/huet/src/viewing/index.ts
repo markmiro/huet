@@ -1,6 +1,6 @@
 import { fromOklab, luminance, toOklab } from "../core/color";
-import { discOf, rings, stepScale, type Ring, type Viewer } from "./eye";
-import { meanLight, uniformPage, type Page } from "./page";
+import { discOf, kept, rings, seenLightness, stepScale, type Ring, type Viewer } from "./eye";
+import { uniformPage, type Page } from "./page";
 
 /*
   huet/viewing: how visible a detail on a page really is, given the screen, the
@@ -17,13 +17,20 @@ import { meanLight, uniformPage, type Page } from "./page";
     the room, in the eye  the room around the screen, scattered the same way
 
   That extra light is the same for a detail and for its background, so it
-  shrinks the difference between them. Visibility is then counted in
-  just-noticeable steps: detection thresholds at the luminance the eye ends up
-  with.
+  shrinks the difference between them. Two things are then read off:
+
+    strength   how far apart the two look, in CIE L* points: the cube root of
+               luminance with the extra light added. This is what a design
+               means by "a 5% fill", and what `compensate` restores.
+    steps      how many detection thresholds apart they are. Under 1 the
+               detail can't be seen at all.
+
+  Indoors every color is many thresholds from its neighbor and strength is
+  what changes. In daylight the thresholds decide.
 */
 
 export type { Viewer, Ring, StepScale } from "./eye";
-export { glareSpread, rings, detectable, ageFactor, discOf, stepScale } from "./eye";
+export { glareSpread, rings, detectable, ageFactor, discOf, stepScale, seenLightness, kept } from "./eye";
 export type { Page, Box } from "./page";
 export { uniformPage, meanLight, pageOfBoxes, pageOfPixels, pageOfElement } from "./page";
 
@@ -108,23 +115,28 @@ export interface Light {
   total: number;
   /** Everything but the surface's own light, as a fraction of white: the "flare" at this spot. */
   flare: number;
-  /** The luminance the eye is adapted to here: `total`, or more with `viewer.carryover`. */
-  adapted: number;
 }
 
 export interface Visibility {
-  /** Just-noticeable steps between the detail and its background, as seen. Under 1 it can't be seen. */
-  steps: number;
-  /** The same count under the reference conditions: what the colors were chosen to give. */
+  /**
+   * How far apart the detail and its background look, in CIE L* points as
+   * the eye gets them: about 5 for a subtle fill, 50 and up for text.
+   */
+  strength: number;
+  /** The same under the reference conditions: what the colors were chosen to give. */
   intended: number;
+  /** Just-noticeable steps between the two. Under 1 the detail can't be seen, and `strength` is 0. */
+  steps: number;
   /** Where the light at the detail comes from. */
   light: Light;
   /** The detail's size as the eye sees it: the equivalent disc, in minutes of arc. */
   size: number;
+  /** Of the light the detail adds to its background, the share the eye's optics leave on it. */
+  kept: number;
 }
 
 export interface Compensation extends Visibility {
-  /** The detail's color, moved away from its background until it's as visible as intended. */
+  /** The detail's color, moved away from its background until it looks as strong as intended. */
   color: string;
   /** False when even black or white isn't enough. `color` is then the closest there is. */
   restored: boolean;
@@ -149,6 +161,26 @@ export const macBookPro16 = Object.freeze({
   brightest: 500,
 }) satisfies Display;
 
+/**
+ * Apple's 27-inch Studio Display at full brightness: an LCD without local
+ * dimming, so black is about a thousandth of white. Its reflectance is
+ * assumed to be the MacBook Pro's.
+ */
+export const studioDisplay = Object.freeze({
+  // 5120 × 2880 pixels at 218 per inch
+  width: 0.5967,
+  height: 0.3356,
+  // "Looks like 2560 × 1440", the default scaling
+  pixels: 2560,
+  white: 600,
+  // RTINGS: 1,052:1
+  black: 1 / 1052,
+  diffuse: 0.0018,
+  specular: 0.0173,
+  dimmest: 4,
+  brightest: 600,
+}) satisfies Display;
+
 /** Rooms from pitch black to direct sun. Illuminance is at the screen, and typical: see docs/viewing-light.md. */
 export const rooms = Object.freeze({
   "pitch black": { illuminance: 0, surround: 0.3, behind: 0.5 },
@@ -160,7 +192,7 @@ export const rooms = Object.freeze({
 }) satisfies Record<string, Room>;
 
 /** A 35-year-old with brown eyes, half a meter from the screen. */
-export const typicalViewer: Viewer = Object.freeze({ distance: 0.5, age: 35, pigment: 0.5, scatter: 1, threshold: 1, carryover: 0 });
+export const typicalViewer: Viewer = Object.freeze({ distance: 0.5, age: 35, pigment: 0.5, scatter: 1, threshold: 1, floor: 0.003 });
 
 /** sRGB's reference viewing conditions (IEC 61966-2-1): an 80 cd/m² display with 1% viewing flare. */
 export const srgbReference: Reference = Object.freeze({ white: 80, flare: 0.01 });
@@ -180,9 +212,10 @@ const clamp = (v: number) => Math.max(0, Math.min(1, v));
 
 /**
  * The viewing model for one scene. `light` is where the light at a spot
- * comes from, `visibility` how many just-noticeable steps a detail is from
- * its background, `faintest` the smallest difference that shows, and
- * `compensate` the color that brings a detail back to what was intended.
+ * comes from, `visibility` how strong a detail looks against its background
+ * and whether it can be seen, `faintest` the smallest difference that shows,
+ * `level` the color that looks a given strength, and `compensate` the color
+ * that brings a detail back to what was intended.
  */
 export function viewing(scene: Scene) {
   const { display, room, viewer } = scene;
@@ -238,10 +271,6 @@ export function viewing(scene: Scene) {
     return { fromPage, onScreen };
   };
 
-  const middle = gather(0.5, 0.5, meanLight(page));
-  /** The luminance the eye is adapted to over the page as a whole. */
-  const anchor = emitted(meanLight(page)) + middle.onScreen * (leak + glass) + (1 - middle.onScreen) * surround;
-
   /** Where the light at (`x`, `y`) comes from, on a surface colored `background` (a hex, or its relative luminance). */
   function light(background: string | number, x = 0.5, y = 0.5): Light {
     const own = typeof background === "number" ? background : luminance(background);
@@ -255,35 +284,48 @@ export function viewing(scene: Scene) {
       roomGlare: (1 - onScreen) * surround,
     };
     const total = parts.surface + parts.leak + parts.reflected + parts.pageGlare + parts.roomGlare;
-    const adapted = viewer.carryover > 0 && total < anchor ? total * (anchor / total) ** viewer.carryover : total;
-    return { ...parts, total, flare: (total - surface) / display.white, adapted };
+    return { ...parts, total, flare: (total - surface) / display.white };
   }
 
-  /** The detail as the eye sees it: its disc, in minutes of arc. */
-  const sizeOf = ({ width, height, x = 0.5, y = 0.5 }: Pick<Detail, "width" | "height" | "x" | "y">) => {
+  type Shape = { size: number; kept: number };
+  /** The detail as the eye sees it: its disc, in minutes of arc, and how much of its light stays on it. */
+  const shapeOf = ({ width, height, x = 0.5, y = 0.5 }: Pick<Detail, "width" | "height" | "x" | "y">): Shape => {
     const reach = Math.hypot((x - 0.5) * display.width, (y - 0.5) * display.height, distance);
     const arcmin = (pixels: number) => (Math.atan(((pixels / display.pixels) * display.width) / reach) * 180 * 60) / Math.PI;
-    return discOf(arcmin(width), arcmin(height));
+    return { size: discOf(arcmin(width), arcmin(height)), kept: kept(arcmin(width), arcmin(height), spread) };
   };
 
-  /** Steps between a detail of relative luminance `color` and the surface it's on, whose light is `at`. */
-  const measure = (color: number, at: Light, size: number) => {
-    const scale = stepScale(size, viewer, anchor);
-    return Math.abs(scale.steps(emitted(color) + at.total - at.surface) - scale.steps(at.total));
+  /**
+   * How far apart two relative luminances look with `veil` over both, in L*
+   * points. Of the difference between them, the eye's optics keep
+   * `shape.kept`, and the part of that above threshold is what's seen
+   * (Kulikowski 1976): at one step there's nothing, and at ten, nine tenths.
+   */
+  const apart = (color: number, background: number, veil: number, steps: number, shape: Shape) => {
+    const seen = (color - background) * shape.kept * Math.max(0, 1 - 1 / steps);
+    return Math.abs(seenLightness(background + seen, veil) - seenLightness(background, veil));
   };
-  /** Steps between two relative luminances under the reference conditions. */
-  const intendedSteps = (color: number, background: number, size: number) => {
-    const scale = stepScale(size, { ...viewer, carryover: 0 }, 0);
-    return Math.abs(
+  /** Steps and strength between a detail of relative luminance `color` and the surface it's on, whose light is `at`. */
+  const measure = (color: number, at: Light, shape: Shape) => {
+    const scale = stepScale(shape.size, viewer);
+    const steps = Math.abs(scale.steps(emitted(color) + at.total - at.surface) - scale.steps(at.total));
+    const surface = at.surface / display.white;
+    return { steps, strength: apart(emitted(color) / display.white, surface, at.flare + viewer.floor, steps, shape) };
+  };
+  /** The strength between two relative luminances under the reference conditions. */
+  const intendedOf = (color: number, background: number, shape: Shape) => {
+    const scale = stepScale(shape.size, viewer);
+    const steps = Math.abs(
       scale.steps(reference.white * (color + reference.flare)) - scale.steps(reference.white * (background + reference.flare)),
     );
+    return apart(color, background, reference.flare + viewer.floor, steps, shape);
   };
 
-  /** How visible `detail` is here, and how visible it was meant to be. */
+  /** How strong `detail` looks here, how strong it was meant to look, and whether it can be seen. */
   function visibility(detail: Detail): Visibility {
     const color = luminance(detail.color), background = luminance(detail.background);
-    const at = light(background, detail.x, detail.y), size = sizeOf(detail);
-    return { steps: measure(color, at, size), intended: intendedSteps(color, background, size), light: at, size };
+    const at = light(background, detail.x, detail.y), shape = shapeOf(detail);
+    return { ...measure(color, at, shape), intended: intendedOf(color, background, shape), light: at, ...shape };
   }
 
   /**
@@ -294,29 +336,45 @@ export function viewing(scene: Scene) {
    */
   function faintest(background: string | number, at: Pick<Detail, "width" | "height" | "x" | "y">, lighter = true): number {
     const seen = light(background, at.x, at.y);
-    const scale = stepScale(sizeOf(at), viewer, anchor);
+    const scale = stepScale(shapeOf(at).size, viewer);
     const edge = scale.luminance(Math.max(0, scale.steps(seen.total) + (lighter ? 1 : -1)));
     return Math.abs(edge - seen.total) / (display.white * (1 - display.black));
   }
 
+  /** The relative luminance on `lighter`'s side of the surface lit as `at` that looks `strength` points from it. */
+  const reach = (strength: number, background: number, at: Light, shape: Shape, lighter: boolean) => {
+    let near = background, far = lighter ? 1 : 0;
+    if (measure(far, at, shape).strength <= strength) return far;
+    for (let i = 0; i < 40; i++) {
+      const mid = (near + far) / 2;
+      if (measure(mid, at, shape).strength < strength) near = mid;
+      else far = mid;
+    }
+    return far;
+  };
+
+  /**
+   * The relative luminance (0 to 1) of the detail that looks `strength` L*
+   * points from `on.background` here: lighter than it, or darker when
+   * `lighter` is false. Black or white when nothing looks that strong.
+   */
+  function level(strength: number, on: Pick<Detail, "background" | "width" | "height" | "x" | "y">, lighter = true): number {
+    const background = luminance(on.background);
+    return reach(strength, background, light(background, on.x, on.y), shapeOf(on), lighter);
+  }
+
   /**
    * The detail's color, moved further from its background (keeping its hue)
-   * until it's as many steps away as intended. A detail that's already at
-   * least that visible keeps its color. `share` asks for that share of the
-   * intended steps instead of all of them.
+   * until it looks as strong as intended. A detail that's already at least
+   * that strong keeps its color. `share` asks for that share of the intended
+   * strength instead of all of it.
    */
   function compensate(detail: Detail, share = 1): Compensation {
     const seen = visibility(detail), goal = seen.intended * share;
-    if (seen.steps >= goal) return { ...seen, color: detail.color, restored: true };
+    if (seen.strength >= goal) return { ...seen, color: detail.color, restored: true };
     const color = luminance(detail.color), background = luminance(detail.background);
     const lighter = color >= background;
-    const veil = seen.light.total - seen.light.surface;
-    const scale = stepScale(seen.size, viewer, anchor);
-    const base = scale.steps(seen.light.total);
-    // The luminance that many steps from the background, as the relative luminance the pixel must have
-    const target = clamp(
-      (scale.luminance(Math.max(0, base + (lighter ? goal : -goal))) - veil) / (display.white * (1 - display.black)),
-    );
+    const target = reach(goal, background, seen.light, seen, lighter);
     // Same hue and chroma, at the OKLab lightness whose luminance is the target
     const [, tintA, tintB] = toOklab(detail.color);
     // A gray stays exactly gray.
@@ -330,15 +388,15 @@ export function viewing(scene: Scene) {
     // Of the two colors around the target, the one that's far enough, if either is
     const candidates = [fromOklab([high, a, b]), fromOklab([low, a, b])];
     if (!lighter) candidates.reverse();
-    let best = candidates[0], bestSteps = measure(luminance(best), seen.light, seen.size);
-    if (bestSteps < goal) {
-      const other = measure(luminance(candidates[1]), seen.light, seen.size);
-      if (other > bestSteps) [best, bestSteps] = [candidates[1], other];
+    let best = candidates[0], found = measure(luminance(best), seen.light, seen);
+    if (found.strength < goal) {
+      const other = measure(luminance(candidates[1]), seen.light, seen);
+      if (other.strength > found.strength) [best, found] = [candidates[1], other];
     }
-    return { ...seen, steps: bestSteps, color: best, restored: bestSteps >= goal * 0.98 };
+    return { ...seen, ...found, color: best, restored: found.strength >= goal * 0.98 };
   }
 
-  return { light, visibility, faintest, compensate, anchor };
+  return { light, visibility, faintest, level, compensate };
 }
 
 export type Viewing = ReturnType<typeof viewing>;
@@ -348,10 +406,10 @@ const kinds = { fill: [64, 32], text: [1.5, 8], line: [1, 200] } as const;
 
 /**
  * For `mountTheme` and `themeCss`'s `viewing` option: a function that moves
- * each of a theme's colors away from the surface it's on until it's as
- * visible in `scene` as it was meant to be. Where the screen can't show that
- * much (white on black outdoors is fewer steps than it was meant to be),
- * every color gets the same share of what it was meant to have, so a theme's
+ * each of a theme's colors away from the surface it's on until it looks as
+ * strong in `scene` as it was meant to. Where the screen can't show that
+ * much (white on black outdoors is weaker than it was meant to be), every
+ * color gets the same share of what it was meant to have, so a theme's
  * colors stay apart and in order instead of all ending up white.
  *
  * A theme doesn't know where on the page each of its surfaces is, so each
@@ -400,7 +458,7 @@ export function compensator(scene: Scene, at?: { x: number; y: number }) {
         // The most this background can show, on the detail's side of it, against the most it was meant to
         const end = luminance(detail.color) >= luminance(detail.background) ? "#ffffff" : "#000000";
         const most = model.visibility({ ...detail, color: end });
-        result = model.compensate(detail, Math.min(1, most.steps / most.intended)).color;
+        result = model.compensate(detail, Math.min(1, most.strength / most.intended)).color;
       }
       if (known.size >= 4096) known.clear();
       known.set(key, result);

@@ -6,6 +6,7 @@ import {
   macBookPro16,
   pageOfElement,
   rooms,
+  studioDisplay,
   uniformPage,
   viewing,
   type Detail,
@@ -24,7 +25,7 @@ import Mock, { detailNames, detailSizes, drawnDetails, type DetailKey, type Draw
 /*
   The viewing model, as a setup to tweak: a room, a screen, a page and an eye
   on one side, and on the other what they do to a detail of the page. The page
-  is a mock that stands for a full-screen page on a 16-inch MacBook Pro, drawn
+  is a mock that stands for a full-screen page on the chosen screen, drawn
   twice: with the theme's colors, and with the colors `resolveTheme`'s
   `viewing` option gives for this scene.
 */
@@ -41,8 +42,9 @@ const behinds = [
 ];
 
 const panels = {
-  miniLed: { name: "Mini-LED (1,000,000:1)", black: macBookPro16.black },
-  lcd: { name: "Ordinary LCD (1,200:1)", black: 1 / 1200 },
+  miniLed: { name: "16-inch MacBook Pro, mini-LED (1,000,000:1)", screen: macBookPro16 },
+  lcd: { name: "The same with an ordinary LCD (1,200:1)", screen: { ...macBookPro16, black: 1 / 1200 } },
+  studio: { name: "27-inch Studio Display, LCD (1,050:1)", screen: studioDisplay },
 } as const;
 type PanelKey = keyof typeof panels;
 
@@ -90,6 +92,8 @@ const percent = (value: number) => {
   return `${size >= 10 ? Math.round(shown) : size >= 1 ? fixed(shown, 1) : fixed(shown, 2)}%`;
 };
 const steps = (value: number) => (value >= 10 ? Math.round(value).toString() : fixed(value, 1));
+/** A strength in L* points. */
+const points = (value: number) => (value >= 20 ? Math.round(value).toString() : value >= 2 ? fixed(value, 1) : fixed(value, 2));
 const lux = (value: number) => `${value >= 1000 ? `${fixed(value / 1000, 1)}k` : Math.round(value)} lux`;
 
 // The room light slider is logarithmic: 0 is darkness, and the rest runs from 1 to 100,000 lux.
@@ -113,27 +117,28 @@ export default function ViewingLight() {
   const [pigment, setPigment] = usePersistentState("demo:viewing:pigment", 0.5, asNumber);
   const [scatter, setScatter] = usePersistentState("demo:viewing:scatter", 1, asNumber);
   const [threshold, setThreshold] = usePersistentState("demo:viewing:threshold", 1, asNumber);
-  const [carryover, setCarryover] = usePersistentState("demo:viewing:carryover", 0, asNumber);
+  const [floor, setFloor] = usePersistentState("demo:viewing:floor", 0.3, asNumber);
   const [flare, setFlare] = usePersistentState("demo:viewing:referenceFlare", 1, asNumber);
   const [retina, setRetina] = usePersistentState("demo:viewing:retina", false, asBoolean);
 
   const reset = () => {
     setIlluminance(150), setBehind(0.5), setAuto(true), setManual(250), setPanel("miniLed");
     setBackground(1), setMedia(false), setBlock(true), setPicked("inset"), setSizeKey("drawn");
-    setDistance(0.5), setAge(35), setPigment(0.5), setScatter(1), setThreshold(1), setCarryover(0), setFlare(1);
+    setDistance(0.5), setAge(35), setPigment(0.5), setScatter(1), setThreshold(1), setFloor(0.3), setFlare(1);
   };
 
-  const white = auto ? autoBrightness(illuminance, macBookPro16) : manual;
+  const screen = panels[panel].screen;
+  const white = auto ? autoBrightness(illuminance, screen) : manual;
   // Sliders stay quick: the model follows a moment behind them.
   const settings = useDeferredValue(
     useMemo(
       () => ({
-        display: { ...macBookPro16, white, black: panels[panel].black } as Display,
+        display: { ...screen, white } as Display,
         room: { illuminance, surround: 0.3, behind } as Room,
-        viewer: { distance, age, pigment, scatter, threshold, carryover } as Viewer,
+        viewer: { distance, age, pigment, scatter, threshold, floor: floor / 100 } as Viewer,
         reference: { white: 80, flare: flare / 100 },
       }),
-      [white, panel, illuminance, behind, distance, age, pigment, scatter, threshold, carryover, flare],
+      [white, screen, illuminance, behind, distance, age, pigment, scatter, threshold, floor, flare],
     ),
   );
   const { display, room, viewer, reference } = settings;
@@ -186,7 +191,7 @@ export default function ViewingLight() {
     const list: { name: string; room: Room; white: number; current: boolean }[] = roomNames.map((name) => ({
       name,
       room: rooms[name],
-      white: auto ? autoBrightness(rooms[name].illuminance, macBookPro16) : display.white,
+      white: auto ? autoBrightness(rooms[name].illuminance, screen) : display.white,
       current: name === roomName,
     }));
     if (!roomName) list.unshift({ name: "as set", room, white: display.white, current: true });
@@ -194,7 +199,7 @@ export default function ViewingLight() {
       const there = viewing({ ...scene, room: row.room, display: { ...display, white: row.white } });
       return { ...row, seen: there.visibility(detail), restored: there.compensate(detail) };
     });
-  }, [detail, scene, display, room, roomName, auto]);
+  }, [detail, scene, display, screen, room, roomName, auto]);
 
   const [tip, setTip] = useState<{ x: number; y: number; text: string } | null>(null);
   const showTip = (event: { clientX: number; clientY: number }, text: string) => setTip({ x: event.clientX, y: event.clientY, text });
@@ -209,8 +214,8 @@ export default function ViewingLight() {
       <h1 className="text-3xl font-bold">Viewing light</h1>
       <p className="huet-text-60 mt-1 max-w-[46rem]">
         A color on a screen never reaches your eye alone. The room reflects off the glass, and your eye scatters the rest of the page, and the room, over what you're looking
-        at. That extra light lands on a detail and on what's around it alike, so the difference between them shrinks. This page models how much, on a 16-inch MacBook Pro, and
-        what colors would undo it.
+        at. That extra light lands on a detail and on what's around it alike, so the difference between them looks weaker. This page models how much, and what colors would
+        undo it.
       </p>
 
       <svg width="0" height="0" aria-hidden="true" className="absolute">
@@ -244,9 +249,9 @@ export default function ViewingLight() {
             <Choice label="Behind you, mirrored in the glass" value={String(behind)} onChange={(v) => setBehind(Number(v))} options={behinds.map((b) => [String(b.value), b.name])} />
           </Group>
           <Group title="Screen">
+            <Choice label="Model" value={panel} onChange={(v) => setPanel(v as PanelKey)} options={Object.entries(panels).map(([k, p]) => [k, p.name])} />
             <Check label="Automatic brightness (a guess at Apple's curve)" checked={auto} onChange={setAuto} />
-            <Range label="White" value={Math.round(white)} min={macBookPro16.dimmest} max={1000} step={1} onChange={(v) => (setAuto(false), setManual(v))} shown={nits(Math.round(white))} />
-            <Choice label="Panel" value={panel} onChange={(v) => setPanel(v as PanelKey)} options={Object.entries(panels).map(([k, p]) => [k, p.name])} />
+            <Range label="White" value={Math.round(white)} min={screen.dimmest} max={1000} step={1} onChange={(v) => (setAuto(false), setManual(v))} shown={nits(Math.round(white))} />
           </Group>
           <Group title="Page">
             <Range label="Background" value={background} min={0} max={1} step={0.01} onChange={setBackground} shown={background === 0 ? "dark end" : background === 1 ? "light end" : fixed(background, 2)} />
@@ -268,7 +273,7 @@ export default function ViewingLight() {
             <Choice label="Eye color" value={String(pigment)} onChange={(v) => setPigment(Number(v))} options={pigments.map((p) => [String(p.value), p.name])} />
             <Range label="Scatter in the eye" value={scatter} min={0.25} max={4} step={0.05} onChange={setScatter} shown={`× ${fixed(scatter, 2)}`} />
             <Range label="Threshold" value={threshold} min={0.25} max={4} step={0.05} onChange={setThreshold} shown={`× ${fixed(threshold, 2)}`} />
-            <Range label="Carry-over from the page's brightness" value={carryover} min={0} max={0.5} step={0.01} onChange={setCarryover} shown={fixed(carryover, 2)} />
+            <Range label="Floor: light the eye adds over everything" value={floor} min={0} max={4} step={0.05} onChange={setFloor} shown={`${fixed(floor, 2)}% of white`} />
           </Group>
           <Group title="Designed for">
             <Range label="Flare the colors were chosen under" value={flare} min={0} max={5} step={0.1} onChange={setFlare} shown={`${fixed(flare, 1)}% of 80 cd/m²`} />
@@ -296,7 +301,7 @@ export default function ViewingLight() {
             <p className="huet-text-60 mt-1 max-w-[46rem] text-sm">
               {retina
                 ? `Both pictures now have ${percent(veil)} of white added everywhere, the stray light at the selected detail, with white kept white. It's a sketch: your room and your eye add their own on top, and no picture can dim your screen or blind you a little.`
-                : "These are the colors sent to the screen. The glare happens in the room and in your eye, so a picture can't show it: what you see here is these colors under your own light, not the room chosen in the controls. The numbers below are the model's. The eye check at the bottom tests them against you."}
+                : "These are the colors sent to the screen. The glare happens in the room and in your eye, so a picture can't show it: what you see here is these colors under your own light, not the room chosen in the controls. The numbers below are the model's. The two tests at the bottom check them against you."}
             </p>
           </section>
 
@@ -309,15 +314,17 @@ export default function ViewingLight() {
                   {detail.width} × {detail.height} px, {fixed(seen.size, 1)}′ to the eye
                 </span>
               </div>
-              <p className="huet-text-60 mt-1 text-sm">How far it is from what it's on, in just-noticeable steps. Under 1, it can't be seen.</p>
+              <p className="huet-text-60 mt-1 text-sm">
+                How strong it looks against what it's on, in L* points as the eye gets them. White is 100 from black, and a subtle fill about 5.
+              </p>
               <Bars
                 rows={[
                   { name: "Meant to be", note: `on an ${reference.white} cd/m² screen with ${percent(reference.flare)} flare`, value: seen.intended, swatch: "huet-bg-40" },
-                  { name: "Here", note: seen.steps < 1 ? "invisible" : percent(seen.steps / seen.intended) + " of that", value: seen.steps, swatch: "huet-bg-blue-100" },
+                  { name: "Here", note: seen.steps < 1 ? "invisible" : percent(seen.strength / seen.intended) + " of that", value: seen.strength, swatch: "huet-bg-blue-100" },
                   {
                     name: "Here, adjusted",
                     note: fixedUp.color === detail.color && fixedUp.background === detail.background ? "no change needed" : `as ${fixedUp.color} on ${fixedUp.background}`,
-                    value: fixedUp.steps,
+                    value: fixedUp.strength,
                     swatch: "huet-bg-blue-100",
                   },
                 ]}
@@ -328,9 +335,14 @@ export default function ViewingLight() {
                   it. They can land over or under what was meant. Where the light is too strong for the screen to show everything, every color gets the same share.
                 </p>
               )}
-              <dl className="mt-4 grid gap-x-6 gap-y-3 text-sm sm:grid-cols-3">
+              <dl className="mt-4 grid grid-cols-2 gap-x-6 gap-y-3 text-sm lg:grid-cols-4">
                 <Figure label="Stray light on this spot" value={percent(seen.light.flare)} note={`of white: ${nits(seen.light.total - seen.light.surface)}. This is the "flare" here.`} />
-                <Figure label="The surface's own light" value={nits(seen.light.surface)} note={`of ${nits(seen.light.total)} reaching the eye`} />
+                <Figure
+                  label="Can it be seen?"
+                  value={seen.steps < 1 ? "No" : `${steps(seen.steps)} steps`}
+                  note={seen.steps < 1 ? "It's under one detection threshold from what it's on." : "Detection thresholds between it and what it's on. Under 1 it's invisible."}
+                />
+                <Figure label="Light it keeps" value={percent(seen.kept)} note="The eye's optics spread the rest of what it adds onto what's around it." />
                 <Figure label="White on this screen" value={nits(display.white)} note={auto ? "picked for the room" : "set by hand"} />
               </dl>
             </section>
@@ -357,7 +369,7 @@ export default function ViewingLight() {
                   Stray light
                 </span>
                 <span role="columnheader" className="text-right">
-                  Steps (meant: {seen ? steps(seen.intended) : ""})
+                  Strength (meant: {seen ? points(seen.intended) : ""})
                 </span>
                 <span role="columnheader">Color that restores it</span>
               </div>
@@ -379,8 +391,9 @@ export default function ViewingLight() {
                     {percent(row.seen.light.flare)}
                   </div>
                   <div role="cell" className="text-right">
-                    {row.seen.steps < 1 ? "invisible" : steps(row.seen.steps)}
-                    <span className="huet-text-60 font-normal sm:hidden"> of {steps(row.seen.intended)} steps</span>
+                    {row.seen.steps < 1 ? "invisible" : points(row.seen.strength)}
+                    <span className="huet-text-60 font-normal sm:hidden"> of {points(row.seen.intended)} L* points</span>
+                    {row.seen.steps >= 1 && <span className="huet-text-60 hidden font-normal sm:inline"> · {percent(row.seen.strength / row.seen.intended)}</span>}
                   </div>
                   <div role="cell" className="col-span-2 font-normal sm:col-span-1">
                     {row.restored.color === detail?.color ? (
@@ -410,23 +423,31 @@ export default function ViewingLight() {
             <StrayMap model={model} page={page} display={display} marker={at} onTip={showTip} onLeave={() => setTip(null)} />
           </section>
 
-          <section aria-label="Eye check">
+          <section aria-label="Check it with your own eyes">
             <h2 className="text-lg font-bold">Check it with your own eyes</h2>
-            <p className="huet-text-60 mt-1 mb-3 max-w-[46rem] text-sm">
-              Four screens, twice each, about two minutes. Each shows a square that you make stronger until you can only just see it. Sit where you usually do, and first set
-              the room and the screen's white above to match yours (turn automatic brightness off on the Mac so it holds still). The model then says what it expected, and fits
-              its threshold, the eye's scatter and the room's light to what you saw.
+            <p className="huet-text-60 mt-1 max-w-[46rem] text-sm">
+              About two minutes. Sit where you usually do, and first set the screen, its white and the room above to match yours (turn automatic
+              brightness off on the Mac so it holds still). The check says what the model expected, and fits the model to what you saw.
             </p>
-            <EyeCheck
-              display={display}
-              room={room}
-              viewer={viewer}
-              onUse={(found) => {
-                if (found.fitted.threshold) setThreshold(Math.round(found.threshold * 100) / 100);
-                if (found.fitted.scatter) setScatter(Math.round(found.scatter * 100) / 100);
-                if (found.fitted.illuminance) setIlluminance(Math.round(found.illuminance));
-              }}
-            />
+            <div className="mt-4 grid gap-8">
+              <section aria-label="Eye check">
+                <h3 className="font-bold">What you can only just see</h3>
+                <p className="huet-text-60 mt-1 mb-3 max-w-[46rem] text-sm">
+                  Four screens, twice each, about two minutes. Each shows a square that you make stronger until you can only just see it. The fit sets the threshold, the eye's
+                  scatter and the room's light.
+                </p>
+                <EyeCheck
+                  display={display}
+                  room={room}
+                  viewer={viewer}
+                  onUse={(found) => {
+                    if (found.fitted.threshold) setThreshold(Math.round(found.threshold * 100) / 100);
+                    if (found.fitted.scatter) setScatter(Math.round(found.scatter * 100) / 100);
+                    if (found.fitted.illuminance) setIlluminance(Math.round(found.illuminance));
+                  }}
+                />
+              </section>
+            </div>
           </section>
         </div>
       </div>
@@ -523,7 +544,7 @@ function Bars({ rows }: { rows: { name: string; note: string; value: number; swa
           </div>
           <div className="flex items-center gap-2">
             <div className={`${row.swatch} h-3 rounded-r-sm`} style={{ width: `${(row.value / most) * 85}%`, minWidth: 2 }} />
-            <span className="font-bold tabular-nums">{steps(row.value)}</span>
+            <span className="font-bold tabular-nums">{points(row.value)}</span>
           </div>
         </div>
       ))}

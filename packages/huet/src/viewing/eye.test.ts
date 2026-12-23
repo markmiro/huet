@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { ageFactor, detectable, discOf, glareSpread, rings, stepScale } from "./eye";
+import { ageFactor, detectable, discOf, glareSpread, kept, rings, seenLightness, stepScale } from "./eye";
 
-const observer = { age: 35, pigment: 0.5, scatter: 1, threshold: 1, carryover: 0 };
+const observer = { age: 35, pigment: 0.5, scatter: 1, threshold: 1, floor: 0.003 };
 
 describe("the eye's spread of light", () => {
   it("agrees with the CIE general disability glare equation between 1 and 30 degrees", () => {
@@ -81,7 +81,7 @@ describe("detection thresholds", () => {
 });
 
 describe("the scale of just-noticeable steps", () => {
-  const scale = stepScale(60, observer, 0);
+  const scale = stepScale(60, observer);
 
   it("counts one step per detection threshold", () => {
     for (const L of [0.01, 1, 30, 300]) {
@@ -98,20 +98,51 @@ describe("the scale of just-noticeable steps", () => {
 
   it("has fewer steps for a smaller detail and for an older eye", () => {
     const range = (s: ReturnType<typeof stepScale>) => s.steps(500) - s.steps(0.5);
-    expect(range(stepScale(3, observer, 0))).toBeLessThan(range(scale) / 3);
-    expect(range(stepScale(60, { ...observer, age: 65 }, 0))).toBeLessThan(range(scale) / 1.5);
+    expect(range(stepScale(3, observer))).toBeLessThan(range(scale) / 3);
+    expect(range(stepScale(60, { ...observer, age: 65 }))).toBeLessThan(range(scale) / 1.5);
   });
 
-  it("loses steps below the luminance the eye stays adapted to", () => {
-    const carried = stepScale(60, { ...observer, carryover: 1 / 3 }, 250);
-    const dark = (s: ReturnType<typeof stepScale>) => s.steps(5) - s.steps(2.5);
-    expect(dark(carried)).toBeLessThan(dark(scale) / 3);
-    // Above the anchor nothing changes.
-    expect(carried.steps(500) - carried.steps(250)).toBeCloseTo(scale.steps(500) - scale.steps(250), 1);
-    // At a third, steps below the anchor follow a cube root, as L* does.
-    const cube = (a: number, b: number) => Math.cbrt(a) - Math.cbrt(b);
-    const ratio = (carried.steps(100) - carried.steps(50)) / (carried.steps(10) - carried.steps(5));
-    expect(ratio / (cube(100, 50) / cube(10, 5))).toBeGreaterThan(0.85);
-    expect(ratio / (cube(100, 50) / cube(10, 5))).toBeLessThan(1.15);
+});
+
+describe("how light a luminance looks", () => {
+  const lstar = (Y: number) => (Y > 216 / 24389 ? 116 * Math.cbrt(Y) - 16 : (24389 / 27) * Y);
+
+  it("is CIE L*, moved up by 16, wherever L* is a cube root", () => {
+    for (const Y of [0.01, 0.05, 0.18, 0.5, 1]) expect(seenLightness(Y) - 16).toBeCloseTo(lstar(Y), 9);
+  });
+
+  it("puts black and white closer together under a veil, and takes most from the dark end", () => {
+    const apart = (a: number, b: number, veil: number) => seenLightness(a, veil) - seenLightness(b, veil);
+    expect(apart(1, 0, 0.02)).toBeLessThan(apart(1, 0, 0.005));
+    // A step next to black loses half its strength between 0.5% and 2.5%. The same step next to white loses 2%.
+    expect(apart(0.0056, 0, 0.025) / apart(0.0056, 0, 0.005)).toBeLessThan(0.5);
+    expect(apart(1, 0.871, 0.025) / apart(1, 0.871, 0.005)).toBeGreaterThan(0.97);
+  });
+
+  it("matches L*'s straight toe when the veil is 0.9% of white", () => {
+    // L* rises 903.3 per unit of luminance next to black. So does the cube root with this much veil.
+    const slope = (seenLightness(1e-5, 0.0089) - seenLightness(0, 0.0089)) / 1e-5;
+    expect(slope / (24389 / 27)).toBeGreaterThan(0.95);
+    expect(slope / (24389 / 27)).toBeLessThan(1.05);
+  });
+});
+
+describe("how much of a detail's light stays on it", () => {
+  const spread = rings(observer);
+  it("is nearly all of it for a large fill and a fraction for a hairline", () => {
+    expect(kept(240, 240, spread)).toBeGreaterThan(0.93);
+    expect(kept(60, 22, spread)).toBeGreaterThan(0.8);
+    // One pixel of a laptop screen is about 0.7 minutes of arc across.
+    expect(kept(0.7, 200, spread)).toBeGreaterThan(0.2);
+    expect(kept(0.7, 200, spread)).toBeLessThan(0.45);
+    expect(kept(0.7, 0.7, spread)).toBeLessThan(kept(0.7, 200, spread));
+  });
+  it("grows with either side", () => {
+    const sizes = [0.5, 1, 2, 5, 10, 30, 100];
+    for (let i = 1; i < sizes.length; i++) {
+      expect(kept(sizes[i], 10, spread)).toBeGreaterThan(kept(sizes[i - 1], 10, spread));
+      expect(kept(10, sizes[i], spread)).toBeGreaterThan(kept(10, sizes[i - 1], spread));
+    }
+    expect(kept(6, 20, spread)).toBeCloseTo(kept(20, 6, spread), 9);
   });
 });

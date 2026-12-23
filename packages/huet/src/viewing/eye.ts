@@ -1,7 +1,8 @@
 /*
-  The observer: how light spreads inside the eye, and the smallest luminance
-  difference the eye can detect. Both are published fits to measurements of
-  many people. docs/viewing-light.md gives the sources and what each covers.
+  The observer: how light spreads inside the eye, the smallest luminance
+  difference the eye can detect, and how light a luminance looks. The first
+  two are published fits to measurements of many people. The third is CIE L*'s
+  cube root. docs/viewing-light.md gives the sources and what each covers.
 */
 
 /** The person looking at the screen. */
@@ -21,12 +22,14 @@ export interface Viewer {
   /** Scales every detection threshold. 1 is Adrian's alerted lab observer. */
   threshold: number;
   /**
-   * How much the eye stays adapted to the page as a whole instead of the spot
-   * it looks at, from 0 (it has settled on the detail) to 1 (it hasn't
-   * adjusted at all). At 1/3, steps darker than the page follow a cube root,
-   * as CIE L* does. This one is a judgment, not a measurement.
+   * Light the eye acts as if it had over everything, on top of the stray
+   * light the model works out, as a fraction of white. It stops the darkest
+   * colors from looking further apart without limit as stray light goes to
+   * zero. About 0.3% fits one person's by-eye settings (0 to 0.7%), and the
+   * matching test on the Viewing Light page measures it. CIE L* has about
+   * 0.9% of it built in, as its straight toe.
    */
-  carryover: number;
+  floor: number;
 }
 
 const radians = Math.PI / 180;
@@ -153,21 +156,15 @@ const scales = new Map<string, StepScale>();
  * Luminance counted in just-noticeable steps for a detail `size` minutes of
  * arc across: each step is one detection threshold at that luminance, so the
  * difference between two luminances on this scale is how many thresholds
- * apart they are. `anchor` (cd/m²) is the luminance the eye is adapted to
- * overall. With `carryover` above 0, darker luminances are seen with an eye
- * partly adapted to it, which raises their thresholds.
+ * apart they are. It says whether a difference can be seen. How strong a
+ * visible difference looks is `seenLightness`.
  */
-export function stepScale(size: number, viewer: Pick<Viewer, "age" | "threshold" | "carryover">, anchor: number): StepScale {
-  const carry = viewer.carryover > 0 && anchor > 0;
-  const key = `${size.toFixed(3)}|${viewer.age}|${viewer.threshold}|${carry ? `${viewer.carryover}|${anchor.toPrecision(4)}` : ""}`;
+export function stepScale(size: number, viewer: Pick<Viewer, "age" | "threshold">): StepScale {
+  const key = `${size.toFixed(3)}|${viewer.age}|${viewer.threshold}`;
   const cached = scales.get(key);
   if (cached) return cached;
   const factor = ageFactor(viewer.age) * viewer.threshold;
-  const threshold = (L: number) => {
-    // The luminance the eye is adapted to when it looks at L: never below L itself.
-    const adapted = carry && L < anchor ? L * (anchor / L) ** viewer.carryover : L;
-    return factor * detectable(adapted, size);
-  };
+  const threshold = (L: number) => factor * detectable(L, size);
   const span = Math.log(highest / lowest);
   const at = (i: number) => lowest * Math.exp((span * i) / (samples - 1));
   const table = new Float64Array(samples);
@@ -199,4 +196,33 @@ export function stepScale(size: number, viewer: Pick<Viewer, "age" | "threshold"
   if (scales.size >= 64) scales.clear();
   scales.set(key, scale);
   return scale;
+}
+
+/**
+ * How light a luminance looks, in CIE L* points: 0 for no light at all, 116
+ * for white. `light` is the luminance relative to white (0 to 1) and `veil`
+ * the light lying over everything, white included, as a fraction of white.
+ * It's L*'s cube root without the straight toe L* has below 0.9% of white:
+ * here the veil is given, so nothing has to stand in for it. The difference
+ * between two colors on this scale is how far apart they look.
+ */
+export function seenLightness(light: number, veil = 0): number {
+  return 116 * Math.cbrt(Math.max(0, light + veil) / (1 + veil));
+}
+
+/**
+ * Of the light a `width` × `height` detail (minutes of arc) adds to its
+ * background, the share that still lands on its middle after the eye's optics
+ * spread it: close to 1 for a fill, about a quarter for a one-pixel line.
+ * `spread` is `rings(viewer)`.
+ */
+export function kept(width: number, height: number, spread: readonly Ring[]): number {
+  const a = width / 120, b = height / 120;
+  let share = 0;
+  for (const ring of spread) {
+    // The part of the ring that lies over the detail
+    const from = Math.acos(Math.min(1, a / ring.theta)), to = Math.asin(Math.min(1, b / ring.theta));
+    if (to > from) share += (ring.weight * (to - from)) / (Math.PI / 2);
+  }
+  return share;
 }
