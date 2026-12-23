@@ -1,0 +1,18 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`each room, on the 16-inch MacBook Pro at the brightness it would pick > gives these numbers (docs/viewing-light.md quotes them) 1`] = `
+[
+  "pitch black | 40 nits | dark page | flare 0.00% | glass 0.00% | page 0.00% | room 0.00% | pill 84.3 of 28.9 → #111111 | hairline 16.1 of 8.3 → #111111",
+  "pitch black | 40 nits | white page | flare -1.67% | glass 0.00% | page -1.67% | room 0.00% | pill 14.0 of 14.4 → #efefef | hairline 6.1 of 6.5 → #efefef",
+  "dim | 99 nits | dark page | flare 0.15% | glass 0.10% | page 0.00% | room 0.05% | pill 73.4 of 28.9 → #111111 | hairline 18.5 of 8.3 → #111111",
+  "dim | 99 nits | white page | flare -1.52% | glass 0.10% | page -1.67% | room 0.05% | pill 15.0 of 14.4 → #f0f0f0 | hairline 6.8 of 6.5 → #f0f0f0",
+  "lit room | 171 nits | dark page | flare 0.43% | glass 0.29% | page 0.00% | room 0.14% | pill 55.4 of 28.9 → #111111 | hairline 16.2 of 8.3 → #111111",
+  "lit room | 171 nits | white page | flare -1.24% | glass 0.29% | page -1.67% | room 0.14% | pill 15.5 of 14.4 → #f0f0f0 | hairline 7.0 of 6.5 → #f0f0f0",
+  "bright office | 279 nits | dark page | flare 0.87% | glass 0.59% | page 0.00% | room 0.29% | pill 38.1 of 28.9 → #111111 | hairline 13.3 of 8.3 → #111111",
+  "bright office | 279 nits | white page | flare -0.80% | glass 0.59% | page -1.67% | room 0.29% | pill 15.9 of 14.4 → #f0f0f0 | hairline 7.2 of 6.5 → #f0f0f0",
+  "outside, shade | 500 nits | dark page | flare 15.14% | glass 11.96% | page 0.00% | room 3.18% | pill 3.8 of 28.9 → #3e3e3e | hairline 1.7 of 8.3 → #303030",
+  "outside, shade | 500 nits | white page | flare 13.47% | glass 11.96% | page -1.67% | room 3.18% | pill 14.4 of 14.4 → #f0f0f0 | hairline 6.4 of 6.5 → #efefef",
+  "outside, sun | 500 nits | dark page | flare 90.84% | glass 71.74% | page 0.00% | room 19.10% | pill 0.7 of 28.9 → #898989 | hairline 0.3 of 8.3 → #6e6e6e",
+  "outside, sun | 500 nits | white page | flare 89.18% | glass 71.74% | page -1.67% | room 19.10% | pill 8.7 of 14.4 → #e6e6e6 | hairline 3.8 of 6.5 → #e5e5e5",
+]
+`;
