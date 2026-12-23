@@ -11,6 +11,7 @@ import { coordinatesOf, mountImages, mountSvgs, recolorer } from "huet/images"
 // adapter uses Huet's solver directly.
 import {
   contrast,
+  defaultFlare,
   fade,
   rampThrough,
   resolveTheme,
@@ -53,7 +54,10 @@ export function applyHuet(
   edits = pageEdits
   stealPalette()
   // Every color here is worked out at full contrast, then faded as it's written.
-  const full: Theme = (picked.contrast ?? 1) < 1 ? { ...picked, contrast: 1 } : picked
+  // shadcn's grays were picked by eye, so they already allow for screen flare.
+  // Only flare a theme sets beyond the default spreads them further.
+  const flare = Math.max(0, (picked.flare ?? defaultFlare) - defaultFlare)
+  const full: Theme = { ...picked, contrast: Math.max(1, picked.contrast ?? 1), flare }
   const theme = resolveTheme(full, { background: pageBackground })
   shown = fader(theme.background, picked.contrast ?? 1)
   const page = roleColors(theme)
