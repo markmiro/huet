@@ -326,6 +326,18 @@ describe("a theme adjusted for viewing", () => {
       expect(Math.abs(lightness(seen.step(seen.root, amount).hex) - lightness(plain.step(plain.root, amount).hex))).toBeLessThan(0.01);
   });
 
+  it("judges each background where the page is like it: a dark block in a white page", () => {
+    const block = { x: 1100, y: 100, width: 500, height: 300, color: [0.1, 0.1, 0.1] as const };
+    const shown = scene(rooms["lit room"], pageOfBoxes([block], { width: 1728, height: 1117 }));
+    const [fill, surface] = ["#2e2e2e", "#1a1a1a"];
+    const anywhere = lightness(compensator(shown)(fill, surface));
+    const inBlock = lightness(compensator(shown, { x: 1350 / 1728, y: 250 / 1117 })(fill, surface));
+    const inWhite = lightness(compensator(shown, { x: 0.3, y: 0.7 })(fill, surface));
+    // A dark surface out in the white would be flooded, and need far more.
+    expect(inWhite).toBeGreaterThan(inBlock + 0.03);
+    expect(Math.abs(anywhere - inBlock)).toBeLessThan(Math.abs(anywhere - inWhite) / 2);
+  });
+
   it("reaches the CSS a server writes", () => {
     const plain = resolveTheme(themes.Base, { background: 0 });
     const css = themeCss(themes.Base, { background: 0, viewing: shade(plain.background) });

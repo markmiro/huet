@@ -354,28 +354,47 @@ const kinds = { fill: [64, 32], text: [1.5, 8], line: [1, 200] } as const;
  * every color gets the same share of what it was meant to have, so a theme's
  * colors stay apart and in order instead of all ending up white.
  *
- * It reads the light at one spot for the whole page: `at`, or else the spot
- * whose stray light is the page's median. Give the scene the page being
- * shown, such as `uniformPage(luminance(background))` or
- * `pageOfElement(document.body)`.
+ * A theme doesn't know where on the page each of its surfaces is, so each
+ * background is judged at one spot: `at`, or else a spot where the page is
+ * about as light as that background, with the median stray light of such
+ * spots. Give the scene the page being shown, such as
+ * `uniformPage(luminance(background))` or `pageOfElement(document.body)`.
  */
 export function compensator(scene: Scene, at?: { x: number; y: number }) {
   const model = viewing(scene);
-  let spot = at;
-  if (!spot) {
-    // Stray light across the page, on a surface as bright as the page's average
-    const mean = meanLight(scene.page ?? uniformPage(1));
-    const spots = [0.1, 0.3, 0.5, 0.7, 0.9].flatMap((x) => [0.2, 0.5, 0.8].map((y) => ({ x, y, flare: model.light(mean, x, y).flare })));
-    spot = spots.sort((a, b) => a.flare - b.flare)[spots.length >> 1];
-  }
-  const { x, y } = spot;
+  const page = scene.page ?? uniformPage(1);
+  const cellCount = page.light.length;
+  const places = new Map<string, { x: number; y: number }>();
+  /** Where colors on `background` are judged. */
+  const placeOf = (background: string) => {
+    let place = at ?? places.get(background);
+    if (!place) {
+      const own = luminance(background), tone = Math.cbrt(own);
+      // The cells most like this background by lightness: the nearest 2%, and five of those, spread across the page
+      const unlike = Float32Array.from(page.light, (light) => Math.abs(Math.cbrt(light) - tone));
+      const likely = Array.from(unlike.keys())
+        .sort((a, b) => unlike[a] - unlike[b] || a - b)
+        .slice(0, Math.max(1, Math.ceil(cellCount / 50)))
+        .sort((a, b) => a - b);
+      const picks = likely.length <= 5 ? likely : [0.1, 0.3, 0.5, 0.7, 0.9].map((share) => likely[Math.floor(share * likely.length)]);
+      const spots = picks
+        .map((cell) => {
+          const x = ((cell % page.columns) + 0.5) / page.columns, y = (Math.floor(cell / page.columns) + 0.5) / page.rows;
+          return { x, y, flare: model.light(own, x, y).flare };
+        })
+        .sort((a, b) => a.flare - b.flare);
+      place = spots[spots.length >> 1];
+      places.set(background, place);
+    }
+    return place;
+  };
   const known = new Map<string, string>();
   return (color: string, background: string, kind: keyof typeof kinds = "fill"): string => {
     const key = `${color}|${background}|${kind}`;
     let result = known.get(key);
     if (result === undefined) {
       const [width, height] = kinds[kind];
-      const detail = { color: hex6(color), background: hex6(background), width, height, x, y };
+      const detail = { color: hex6(color), background: hex6(background), width, height, ...placeOf(hex6(background)) };
       result = color;
       if (detail.color !== detail.background) {
         // The most this background can show, on the detail's side of it, against the most it was meant to
