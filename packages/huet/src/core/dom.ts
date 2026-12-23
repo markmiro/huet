@@ -79,7 +79,8 @@ function select(dim: Dim, entries: string[]) {
  */
 export function mountTheme(root: HTMLElement, initialTheme: Theme, options: BackgroundOptions = {}) {
   let background = options.background ?? 1;
-  let theme = resolveTheme(initialTheme, { background });
+  let viewing = options.viewing ?? null;
+  let theme = resolveTheme(initialTheme, { background, viewing });
   if (
     mounted.has(root) ||
     root.parentElement?.closest("[data-huet-root]") ||
@@ -371,12 +372,14 @@ export function mountTheme(root: HTMLElement, initialTheme: Theme, options: Back
     attributeOldValue: true,
   });
   return {
-    /** Recolor with another theme. `background` stays as it was unless given. */
+    /** Recolor with another theme. `background` and `viewing` stay as they were unless given. `viewing: null` turns it off. */
     update(next: Theme, options: BackgroundOptions = {}) {
       if (disposed) throw new Error("Cannot update a destroyed Huet mount");
       const nextBackground = options.background ?? background;
-      theme = resolveTheme(next, { background: nextBackground });
+      const nextViewing = options.viewing === undefined ? viewing : options.viewing;
+      theme = resolveTheme(next, { background: nextBackground, viewing: nextViewing });
       background = nextBackground;
+      viewing = nextViewing;
       forget();
       // Changes the observer hasn't reported yet
       if (observer.takeRecords().some(matters)) plan = undefined;

@@ -1,7 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { lightness, luminance, toOklab } from "../core/color";
+import { themeCss } from "../core/css";
+import { resolveTheme } from "../core/theme";
+import { themes } from "../core/themes";
 import {
   autoBrightness,
+  compensator,
   macBookPro16,
   pageOfBoxes,
   rooms,
@@ -210,6 +214,15 @@ describe("compensation", () => {
     expect(model.compensate(darkPill).color).toMatch(/^#(..)\1\1$/);
   });
 
+  it("can aim for a share of what was intended", () => {
+    const model = viewing(scene(rooms["outside, shade"], dark, { display: { ...macBookPro16, white: 500 } }));
+    const full = model.compensate(darkPill), half = model.compensate(darkPill, 0.5);
+    expect(lightness(half.color)).toBeLessThan(lightness(full.color));
+    expect(lightness(half.color)).toBeGreaterThan(lightness(darkPill.color));
+    expect(half.steps / half.intended).toBeGreaterThan(0.49);
+    expect(half.steps / half.intended).toBeLessThan(0.56);
+  });
+
   it("restores toward the reference it's given", () => {
     const at = (flare: number) =>
       viewing(scene(rooms["bright office"], dark, { reference: { white: 80, flare } })).compensate(darkPill);
@@ -240,5 +253,64 @@ describe("each room, on the 16-inch MacBook Pro at the brightness it would pick"
       }),
     );
     expect(table).toMatchSnapshot();
+  });
+});
+
+describe("a theme adjusted for viewing", () => {
+  const shade = (background: string) =>
+    compensator(scene(rooms["outside, shade"], uniformPage(luminance(background)), { display: { ...macBookPro16, white: 500 } }));
+
+  it("changes nothing unless asked", () => {
+    expect(themeCss(themes.Base, { background: 0, viewing: null })).toBe(themeCss(themes.Base, { background: 0 }));
+    expect(themeCss(themes.Base, { background: 0, viewing: (color) => color })).toBe(themeCss(themes.Base, { background: 0 }));
+  });
+
+  it("changes nothing where colors are already as visible as intended", () => {
+    const plain = resolveTheme(themes.Base, { background: 0 });
+    const dark = compensator(scene(rooms["pitch black"], uniformPage(luminance(plain.background))));
+    const seen = resolveTheme(themes.Base, { background: 0, viewing: dark });
+    for (const amount of [5, 10, 20, 50, 100]) expect(seen.step(seen.root, amount).hex).toBe(plain.step(plain.root, amount).hex);
+    expect(seen.tokensOn(seen.root)).toEqual(plain.tokensOn(plain.root));
+  });
+
+  it("lifts a dark theme's steps and roles in bright surroundings, and keeps them in order", () => {
+    const plain = resolveTheme(themes.Base, { background: 0 });
+    const seen = resolveTheme(themes.Base, { background: 0, viewing: shade(plain.background) });
+    expect(seen.background).toBe(plain.background);
+    const amounts = [5, 10, 20, 30, 50, 80, 95];
+    const steps = amounts.map((amount) => seen.step(seen.root, amount).hex);
+    amounts.forEach((amount, i) => {
+      expect(lightness(steps[i]), `huet-bg-${amount}`).toBeGreaterThan(lightness(plain.step(plain.root, amount).hex));
+      if (i) expect(lightness(steps[i])).toBeGreaterThan(lightness(steps[i - 1]));
+    });
+    const roles = seen.tokensOn(seen.root), before = plain.tokensOn(plain.root);
+    expect(lightness(roles.border)).toBeGreaterThan(lightness(before.border));
+    expect(lightness(roles.muted)).toBeGreaterThan(lightness(before.muted));
+    // Muted text doesn't catch up with the text it's meant to sit under.
+    expect(lightness(roles.foreground)).toBeGreaterThan(lightness(roles.muted) + 0.05);
+    expect(roles.background).toBe(before.background);
+  });
+
+  it("works from the surface that's shown: steps inside a lifted card are lifted from it", () => {
+    const plain = resolveTheme(themes.Base, { background: 0 });
+    const seen = resolveTheme(themes.Base, { background: 0, viewing: shade(plain.background) });
+    const card = seen.step(seen.root, 10), inside = seen.step(card, 10);
+    expect(lightness(inside.hex)).toBeGreaterThan(lightness(card.hex));
+    expect(lightness(seen.tokensOn(card, seen.root).foreground)).toBeGreaterThan(lightness(card.hex) + 0.4);
+  });
+
+  it("barely moves a light theme indoors", () => {
+    const plain = resolveTheme(themes.Base, { background: 1 });
+    const office = compensator(scene(rooms["bright office"], uniformPage(1)));
+    const seen = resolveTheme(themes.Base, { background: 1, viewing: office });
+    for (const amount of [5, 10, 20, 50])
+      expect(Math.abs(lightness(seen.step(seen.root, amount).hex) - lightness(plain.step(plain.root, amount).hex))).toBeLessThan(0.01);
+  });
+
+  it("reaches the CSS a server writes", () => {
+    const plain = resolveTheme(themes.Base, { background: 0 });
+    const css = themeCss(themes.Base, { background: 0, viewing: shade(plain.background) });
+    expect(css).not.toBe(themeCss(themes.Base, { background: 0 }));
+    expect(css).toContain("--huet-background: #000000");
   });
 });

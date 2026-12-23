@@ -289,11 +289,12 @@ export function viewing(scene: Scene) {
   /**
    * The detail's color, moved further from its background (keeping its hue)
    * until it's as many steps away as intended. A detail that's already at
-   * least that visible keeps its color.
+   * least that visible keeps its color. `share` asks for that share of the
+   * intended steps instead of all of them.
    */
-  function compensate(detail: Detail): Compensation {
-    const seen = visibility(detail);
-    if (seen.steps >= seen.intended) return { ...seen, color: detail.color, restored: true };
+  function compensate(detail: Detail, share = 1): Compensation {
+    const seen = visibility(detail), goal = seen.intended * share;
+    if (seen.steps >= goal) return { ...seen, color: detail.color, restored: true };
     const color = luminance(detail.color), background = luminance(detail.background);
     const lighter = color >= background;
     const veil = seen.light.total - seen.light.surface;
@@ -301,7 +302,7 @@ export function viewing(scene: Scene) {
     const base = scale.steps(seen.light.total);
     // The luminance that many steps from the background, as the relative luminance the pixel must have
     const target = clamp(
-      (scale.luminance(Math.max(0, base + (lighter ? seen.intended : -seen.intended))) - veil) / (display.white * (1 - display.black)),
+      (scale.luminance(Math.max(0, base + (lighter ? goal : -goal))) - veil) / (display.white * (1 - display.black)),
     );
     // Same hue and chroma, at the OKLab lightness whose luminance is the target
     const [, tintA, tintB] = toOklab(detail.color);
@@ -317,14 +318,63 @@ export function viewing(scene: Scene) {
     const candidates = [fromOklab([high, a, b]), fromOklab([low, a, b])];
     if (!lighter) candidates.reverse();
     let best = candidates[0], bestSteps = measure(luminance(best), seen.light, seen.size);
-    if (bestSteps < seen.intended) {
+    if (bestSteps < goal) {
       const other = measure(luminance(candidates[1]), seen.light, seen.size);
       if (other > bestSteps) [best, bestSteps] = [candidates[1], other];
     }
-    return { ...seen, steps: bestSteps, color: best, restored: bestSteps >= seen.intended * 0.98 };
+    return { ...seen, steps: bestSteps, color: best, restored: bestSteps >= goal * 0.98 };
   }
 
   return { light, visibility, compensate, anchor };
 }
 
 export type Viewing = ReturnType<typeof viewing>;
+
+/** The size, in CSS pixels, of what each kind of color paints: an area, a letter's stroke, a hairline. */
+const kinds = { fill: [64, 32], text: [1.5, 8], line: [1, 200] } as const;
+
+/**
+ * For `mountTheme` and `themeCss`'s `viewing` option: a function that moves
+ * each of a theme's colors away from the surface it's on until it's as
+ * visible in `scene` as it was meant to be. Where the screen can't show that
+ * much (white on black outdoors is fewer steps than it was meant to be),
+ * every color gets the same share of what it was meant to have, so a theme's
+ * colors stay apart and in order instead of all ending up white.
+ *
+ * It reads the light at one spot for the whole page: `at`, or else the spot
+ * whose stray light is the page's median. Give the scene the page being
+ * shown, such as `uniformPage(luminance(background))` or
+ * `pageOfElement(document.body)`.
+ */
+export function compensator(scene: Scene, at?: { x: number; y: number }) {
+  const model = viewing(scene);
+  let spot = at;
+  if (!spot) {
+    // Stray light across the page, on a surface as bright as the page's average
+    const mean = meanLight(scene.page ?? uniformPage(1));
+    const spots = [0.1, 0.3, 0.5, 0.7, 0.9].flatMap((x) => [0.2, 0.5, 0.8].map((y) => ({ x, y, flare: model.light(mean, x, y).flare })));
+    spot = spots.sort((a, b) => a.flare - b.flare)[spots.length >> 1];
+  }
+  const { x, y } = spot;
+  const known = new Map<string, string>();
+  return (color: string, background: string, kind: keyof typeof kinds = "fill"): string => {
+    const key = `${color}|${background}|${kind}`;
+    let result = known.get(key);
+    if (result === undefined) {
+      const [width, height] = kinds[kind];
+      const detail = { color: hex6(color), background: hex6(background), width, height, x, y };
+      result = color;
+      if (detail.color !== detail.background) {
+        // The most this background can show, on the detail's side of it, against the most it was meant to
+        const end = luminance(detail.color) >= luminance(detail.background) ? "#ffffff" : "#000000";
+        const most = model.visibility({ ...detail, color: end });
+        result = model.compensate(detail, Math.min(1, most.steps / most.intended)).color;
+      }
+      if (known.size >= 4096) known.clear();
+      known.set(key, result);
+    }
+    return result;
+  };
+}
+/** `#abc` as `#aabbcc`. */
+const hex6 = (hex: string) => (hex.length === 4 ? `#${hex[1]}${hex[1]}${hex[2]}${hex[2]}${hex[3]}${hex[3]}` : hex);
