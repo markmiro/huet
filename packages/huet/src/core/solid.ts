@@ -75,7 +75,8 @@ function solve(name: string, options?: SolidOptions): string | undefined {
   const match = /^(.+)\/([^/]+)$/.exec(base);
   const spec = match && parseColorClass(match[1]);
   const opacity = match ? opacityOf(match[2]) : undefined;
-  if (!spec || opacity === undefined) return;
+  // On the page itself a lift has nowhere to go, so there's no amount to match it against.
+  if (!spec || spec.ramp === "lift" || opacity === undefined) return;
   if (options?.backgrounds && !options.backgrounds.length)
     throw new RangeError("solidClass: backgrounds needs at least one background, such as [1, 0]");
   const amount = closest(spec.amount, opacity, spec.ramp, options);

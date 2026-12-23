@@ -10,6 +10,7 @@ import {
   SpendingCard,
   TeamCard,
 } from "../shadcn/cards";
+import { NestedSurfaces } from "../shadcn/NestedSurfaces";
 
 const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
 ---
@@ -45,4 +46,15 @@ const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
       <AlertsStack client:load />
     </div>
   </div>
+  <section class="flex flex-col gap-4 px-6 pt-6 pb-24">
+    <div class="flex flex-col gap-1">
+      <h2 class="text-lg font-semibold tracking-tight">Nested surfaces</h2>
+      <p class="max-w-3xl text-sm text-muted-foreground">
+        A deploy console up to eight surfaces deep. With Huet classes, each surface is relative to its parent.{" "}
+        <code>huet-bg-N</code> steps toward the text's end of the ramp and <code>huet-bg-lift-N</code> steps back
+        the other way. The <code>huet-bg-90</code> build log sits on the far side, so everything inside it flips.
+      </p>
+    </div>
+    <NestedSurfaces client:load />
+  </section>
 </Showcase>
