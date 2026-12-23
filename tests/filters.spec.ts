@@ -167,7 +167,7 @@ test("mountImages folds the image's and its wrapper's filters into the canvas", 
     const w = window as any;
     const root = document.createElement("div");
     // shadcn's avatars put the filter on a wrapper; its article photos put it on the image.
-    root.innerHTML = `<span id="avatar" style="filter: sepia(1)"><img id="wrapped" data-huet-recolor src="${w.fixture}" alt=""></span><div data-huet-recolor><img id="own" class="photo" style="filter: brightness(0.5) grayscale(1)" src="${w.fixture}" alt=""></div>`;
+    root.innerHTML = `<span id="avatar" style="filter: sepia(1)"><img id="wrapped" data-huet-recolor src="${w.fixture}" alt=""></span><div data-huet-recolor><img id="own" class="photo" style="filter: brightness(0.5) grayscale(1) blur(1px)" src="${w.fixture}" alt=""></div>`;
     document.body.append(root);
     const own = root.querySelector<HTMLImageElement>("#own")!;
     const wrapped = root.querySelector<HTMLImageElement>("#wrapped")!;
@@ -194,7 +194,8 @@ test("mountImages folds the image's and its wrapper's filters into the canvas", 
   }, theme);
 
   expect(result.mounted.own).toBe("");
-  expect(result.mounted.canvasFilter).toBe("none");
+  // The canvas keeps what doesn't change colors.
+  expect(result.mounted.canvasFilter).toBe("blur(1px)");
   expect(result.mounted.fromOwn).toBeLessThan(1);
   expect(result.mounted.fromUnfiltered).toBeGreaterThan(20);
   expect(result.mounted.avatarFilter).toBe("none");

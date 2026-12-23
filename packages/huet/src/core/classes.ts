@@ -22,11 +22,22 @@ export const amounts = [0, 5, 10, 20, 30, 40, 50, 60, 70, 80, 90, 95, 100] as co
 export type Amount = (typeof amounts)[number];
 export const rampNames = ["gray", "red", "yellow", "green", "blue", "purple", "white"] as const;
 export type RampName = (typeof rampNames)[number];
-export type ColorProperty = "bg" | "text" | "border" | "outline";
+/**
+ * What a class colors. `ring` sets Tailwind's `--tw-ring-color` and leaves the
+ * width to `ring-N`. `fill` and `stroke` are for SVG.
+ */
+export const colorProperties = ["bg", "text", "border", "outline", "ring", "fill", "stroke"] as const;
+export type ColorProperty = (typeof colorProperties)[number];
 type ReferenceProperty = ColorProperty | `bg/${Exclude<ColorProperty, "bg">}`;
+const referenceProperties: readonly ReferenceProperty[] = [
+  ...colorProperties, ...colorProperties.filter((x) => x !== "bg").map((x) => `bg/${x}` as const)];
 export type RelativeClass = `huet-${ReferenceProperty}-${Amount | `${RampName}-${Amount}`}`;
+/** Opacities `huet-scrim/N` takes. `huet-scrim` alone is 50. */
+export const scrimOpacities = [0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80, 85, 90, 95, 100] as const;
+/** An overlay such as a dialog's backdrop: the theme's darkest color, see-through, not tracked as a background. */
+export type ScrimClass = "huet-scrim" | `huet-scrim/${(typeof scrimOpacities)[number]}`;
 /** Explicit-amount classes also take Tailwind variants: `hover:huet-bg-20`, `md:focus:huet-text-80`. */
-export type HuetClass = LegacyClass | RelativeClass | `${string}:${RelativeClass}`;
+export type HuetClass = LegacyClass | ScrimClass | RelativeClass | `${string}:${RelativeClass}`;
 export interface ColorClass {
   property: ColorProperty;
   ownBackground: boolean;
@@ -34,7 +45,8 @@ export interface ColorClass {
   ramp?: RampName;
 }
 export function parseColorClass(value: string): ColorClass | undefined {
-  const match = /^huet-(bg\/)?(bg|text|border|outline)-(?:(gray|red|yellow|green|blue|purple|white)-)?(0|[1-9]\d?|100)$/.exec(value);
+  // Literals, not RegExp built from colorProperties: bundlers can't drop a constructed one from code that never parses classes.
+  const match = /^huet-(bg\/)?(bg|text|border|outline|ring|fill|stroke)-(?:(gray|red|yellow|green|blue|purple|white)-)?(0|[1-9]\d?|100)$/.exec(value);
   if (!match || (match[1] && match[2] === "bg") || !amounts.includes(Number(match[4]) as Amount)) return;
   return { property: match[2] as ColorProperty, ownBackground: !!match[1],
     ramp: match[3] as RampName | undefined, amount: Number(match[4]) };
@@ -46,16 +58,17 @@ export function parseColorClass(value: string): ColorClass | undefined {
 export function stateKey({ ramp, amount }: ColorClass): number {
   return (ramp ? rampNames.indexOf(ramp) + 1 : 0) * 101 + amount;
 }
-/** The custom property mountTheme writes for a text, border or outline class. */
+/** The custom property mountTheme writes for a class other than a background. */
 export function classVariable(base: string): string {
   return "--" + base.replace("/", "-");
 }
 const relativeClasses: RelativeClass[] = [];
-for (const property of ["bg", "text", "border", "outline", "bg/text", "bg/border", "bg/outline"] as const)
+for (const property of referenceProperties)
   for (const ramp of [undefined, ...rampNames])
     for (const amount of amounts)
       relativeClasses.push(`huet-${property}-${ramp ? ramp + "-" : ""}${amount}` as RelativeClass);
-export const classes: readonly HuetClass[] = Object.freeze([...legacyClasses, ...relativeClasses]);
+const scrimClasses: ScrimClass[] = ["huet-scrim", ...scrimOpacities.map((x) => `huet-scrim/${x}` as const)];
+export const classes: readonly HuetClass[] = Object.freeze([...legacyClasses, ...scrimClasses, ...relativeClasses]);
 const known = new Set<string>(classes);
 const legacy = new Set<string>(legacyClasses);
 export interface ClassToken {
@@ -83,9 +96,13 @@ export function isHuetClass(value: string): value is HuetClass {
   const { variants, base, important } = parseClassToken(value);
   return !important && !!variants && !legacy.has(base) && known.has(base) && classError(value) === undefined;
 }
-const propertyOf = (name: string) => parseColorClass(name)?.property ??
+/**
+ * The property a class without variants colors, or undefined if it isn't a Huet class.
+ * A scrim paints a background, so it conflicts with background classes.
+ */
+export const propertyOf = (name: string): ColorProperty | undefined => parseColorClass(name)?.property ??
   (!known.has(name) ? undefined :
-    name.startsWith("huet-surface-") ? "bg" :
+    name.startsWith("huet-surface-") || name.startsWith("huet-scrim") ? "bg" :
     name === "huet-border" ? "border" :
     name === "huet-focus" ? "outline" : "text");
 /** Variant segments of `md:hover:`; brackets and parentheses may contain colons. */
@@ -115,8 +132,28 @@ const nearest = (amount: number) =>
   amounts.reduce((a, b) => (Math.abs(b - amount) < Math.abs(a - amount) ? b : a));
 /** Tailwind background utilities that paint a Huet color: bg-huet-blue, bg-(--huet-blue), bg-[var(--huet-blue)]. */
 const tailwindBackground = /^bg-(?:huet-([\w-]+?)|\((?:color:)?--huet-([\w-]+)\)|\[(?:color:)?var\(--huet-([\w-]+)\)\])(?:\/.*)?$/;
+/** A Tailwind opacity modifier as a percentage: `50`, `[.5]`, `[50%]`. Undefined for variables such as `(--alpha)`. */
+export function opacityOf(modifier: string): number | undefined {
+  const match = /^(?:(\d+(?:\.\d+)?)|\[(\d*\.?\d+)(%?)\])$/.exec(modifier);
+  if (!match) return;
+  const value = match[1] !== undefined ? Number(match[1]) : Number(match[2]) * (match[3] ? 1 : 100);
+  return value >= 0 && value <= 100 ? value : undefined;
+}
+/** The scrim class for an opacity, rounded to a multiple of 5. */
+const scrimFor = (opacity = 50) => `huet-scrim/${Math.round(opacity / 5) * 5}`;
+/**
+ * Finds the solid class to write instead of a translucent one, or undefined if
+ * it can't. It needs the color solver, which this module doesn't load: see
+ * `solidClass` in solid.ts.
+ */
+export type Solid = (name: string) => string | undefined;
+/** An explicit amount for each property, for first-pass classes that can't take opacity either. */
+const explicitFor: Record<ColorProperty, string> = {
+  bg: "huet-bg-10", text: "huet-text-60", border: "huet-border-30", outline: "huet-outline-100",
+  ring: "huet-ring-30", fill: "huet-fill-60", stroke: "huet-stroke-60",
+};
 /** Why a single class token isn't a Huet class, with what to write instead. */
-function classError(name: string): string | undefined {
+function classError(name: string, solid?: Solid): string | undefined {
   if (known.has(name)) return;
   const { variants, base } = parseClassToken(name);
   const background = tailwindBackground.exec(base);
@@ -126,11 +163,31 @@ function classError(name: string): string | undefined {
       token === "fg" || token === "foreground" ? "huet-bg-100" : token === "background" ? "huet-bg-0" : "huet-bg-20";
     return `Tailwind background utilities paint colors Huet can't track, so colors inside would be solved against the wrong background: ${name}. Use a Huet background class, e.g. "${variants}${suggestion}".`;
   }
+  const black = /^bg-black\/(.+)$/.exec(base);
+  if (black)
+    return `Translucent black backgrounds are overlays, and huet/tailwind.css removes Tailwind's palette, so ${name} paints nothing. Use "${scrimFor(opacityOf(black[1]))}" instead: the theme's darkest color at that opacity, without variants. Huet doesn't track a scrim as a background, so put the dialog or sheet beside it, not inside it.`;
   if (!/(?:^|:|!)huet-/.test(name)) return;
-  const opacity = /^(.+)\/(?:\d+|\[[^\]]*\]|\([^)]*\))$/.exec(base);
-  if (opacity && known.has(opacity[1]))
-    return `Huet classes don't take opacity modifiers: ${name}. A see-through color no longer has the contrast Huet chose for it. Use a lower amount instead, e.g. "${variants}${opacity[1].replace(/\d+$/, "10")}".`;
-  const amount = /^(huet-(?:bg\/)?(?:bg|text|border|outline)-(?:[a-z]+-)?)(\d+)$/.exec(base);
+  if (/^huet-scrim(?:[/-]|$)/.test(base)) {
+    const suffix = /^huet-scrim[/-](.+)$/.exec(base)?.[1];
+    const fix = scrimFor(suffix === undefined ? 50 : opacityOf(suffix));
+    if (!known.has(base))
+      return `Scrims are "huet-scrim" (50% opacity) or "huet-scrim/OPACITY", with OPACITY a multiple of 5 from 0 to 100: ${name}. Use "${fix}".`;
+    if (variants)
+      return `Scrims take no Tailwind variants: ${name}. huet-scrim is plain CSS in styles.css, not a Tailwind utility, and it follows the theme in dark mode on its own. Use "${base}" without "${variants}".`;
+    return;
+  }
+  const opacity = /^(.+)\/(\d+(?:\.\d+)?|\[[^\]]*\]|\([^)]*\))$/.exec(base);
+  if (opacity && known.has(opacity[1])) {
+    const why = `Huet classes don't take opacity modifiers: ${name}. A see-through color no longer has the contrast Huet chose for it.`;
+    const spec = parseColorClass(opacity[1]);
+    if (!spec)
+      return `${why} Use an explicit amount instead, which takes no opacity either, e.g. "${variants}${explicitFor[propertyOf(opacity[1])!]}".`;
+    const exact = solid?.(name);
+    if (exact)
+      return `${why} Use "${exact}", the solid amount that looks most like it on light and dark page backgrounds.`;
+    return `${why} Huet can't read the opacity "${opacity[2]}", so it can't work out the matching solid amount. Write the opacity as a number to get one in this message, e.g. "${variants}${opacity[1]}/50", or use a lower amount, e.g. "${variants}${opacity[1].replace(/\d+$/, String(nearest(spec.amount / 2)))}".`;
+  }
+  const amount = /^(huet-(?:bg\/)?(?:bg|text|border|outline|ring|fill|stroke)-(?:[a-z]+-)?)(\d+)$/.exec(base);
   if (amount && !known.has(base) && Number(amount[2]) <= 100 && known.has(amount[1] + nearest(Number(amount[2])))) {
     const value = Number(amount[2]);
     const below = [...amounts].reverse().find((x) => x < value), above = amounts.find((x) => x > value);
@@ -149,10 +206,13 @@ function classError(name: string): string | undefined {
   if (propertyOf(base) === "bg" && outside)
     return `Background variants must style the element with the class: ${name}. "${outside}:" styles a child or pseudo-element, whose background Huet can't track. Put "${base}" on that element instead.`;
 }
-/** Check a literal class list; unrelated layout classes are allowed. */
-export function validateClasses(value: string): string[] {
+/**
+ * `validateClasses` without the color solver: `solid` works out what to write
+ * instead of an opacity modifier. Use `validateClasses` from solid.ts.
+ */
+export function classErrors(value: string, solid: Solid): string[] {
   const names = value.trim().split(/\s+/);
-  const errors = names.map(classError).filter((x) => x !== undefined);
+  const errors = names.map((x) => classError(x, solid)).filter((x) => x !== undefined);
   const seen = new Map<string, string>();
   for (const name of names) {
     const { variants, base } = parseClassToken(name);

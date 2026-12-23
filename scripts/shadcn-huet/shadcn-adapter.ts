@@ -11,11 +11,14 @@ import { coordinatesOf, mountImages, mountSvgs, recolorer } from "huet/images"
 // adapter uses Huet's solver directly.
 import {
   contrast,
+  fade,
   rampThrough,
   resolveTheme,
   themeVariables,
   type ResolvedTheme,
 } from "huet/internal"
+
+import { PAINT_KEY } from "./first-paint"
 
 /**
  * Neutrals (background, text, borders, fills) come from Huet. Every Tailwind
@@ -49,7 +52,10 @@ export function applyHuet(
 ) {
   edits = pageEdits
   stealPalette()
-  const theme = resolveTheme(picked, { background: pageBackground })
+  // Every color here is worked out at full contrast, then faded as it's written.
+  const full: Theme = (picked.contrast ?? 1) < 1 ? { ...picked, contrast: 1 } : picked
+  const theme = resolveTheme(full, { background: pageBackground })
+  shown = fader(theme.background, picked.contrast ?? 1)
   const page = roleColors(theme)
   const { isDark, background, foreground, mutedForeground, surface, accent, tokens, ink, fill } = page
   // A copy: the dark-island rule below takes only the role colors.
@@ -67,14 +73,15 @@ export function applyHuet(
   const chartSteps = chartScale(foreground, mutedForeground)
 
   const root = document.documentElement
-  for (const [name, value] of Object.entries(vars)) root.style.setProperty(name, value)
-  root.style.backgroundColor = background
+  for (const [name, value] of Object.entries(vars)) root.style.setProperty(name, shown(value, name))
+  root.style.backgroundColor = shown(background)
   painted = { theme, foreground, background, menuAccent: accent, chartSteps }
   paintBrand()
-  paintDarkIslands(isDark ? null : roleColors(darkIsland(picked, pageBackground)), Object.keys(page.vars))
+  paintDarkIslands(isDark ? null : roleColors(darkIsland(full, pageBackground)), Object.keys(page.vars))
   paintThemeHues(theme, place, foreground, background, tokens.red, ink(fill("red")))
   paintChartConfigs(foreground, mutedForeground)
   if (header) paintTopNav(background)
+  paintShadows(picked.contrast ?? 1)
   paintCode(theme, background, surface)
   if (images) {
     paintImages(picked)
@@ -82,6 +89,56 @@ export function applyHuet(
   }
   root.classList.toggle("dark", isDark)
   root.style.colorScheme = isDark ? "dark" : "light"
+}
+
+/** A color as written: faded toward the page by the theme's contrast. See fader. */
+let shown = (value: string, _name?: string) => value
+
+const hexColor = /#[\da-f]{6}(?:[\da-f]{2})?\b/gi
+/** Variables that hold an OKLCH lightness rather than a color. */
+const isLightness = (name?: string) => name?.startsWith("--huet-bubble-tint") ?? false
+
+/**
+ * A theme's contrast below 1 fades every color toward the page, as Huet's own
+ * classes do, so at 0 only the page is left. The colors are hex, alone or in
+ * a color-mix(); the bubble tints are lightness, which fades toward the page's.
+ */
+function fader(page: string, amount: number) {
+  if (amount >= 1) return (value: string) => value
+  const [pageLightness] = chroma(page).oklch()
+  return (value: string, name?: string) =>
+    isLightness(name)
+      ? String(pageLightness + (Number(value) - pageLightness) * amount)
+      : value.replace(hexColor, (color) => fade(page, color.slice(0, 7), amount) + color.slice(7))
+}
+
+/**
+ * Save what applyHuet painted, for FIRST_PAINT_SCRIPT to replay on the next
+ * load before React hydrates. Chart configs are left out: their selectors
+ * are per-page React ids.
+ */
+export function savePaint() {
+  const root = document.documentElement
+  const vars: Record<string, string> = {}
+  for (const name of Array.from(root.style)) {
+    if (name.startsWith("--") || name === "background-color" || name === "color-scheme") {
+      vars[name] = root.style.getPropertyValue(name)
+    }
+  }
+  const styles: Record<string, string> = {}
+  for (const style of document.querySelectorAll<HTMLStyleElement>('style[id^="huet-"]')) {
+    if (style.id !== "huet-chart-configs") styles[style.id] = style.textContent ?? ""
+  }
+  try {
+    localStorage.setItem(PAINT_KEY, JSON.stringify({ vars, dark: root.classList.contains("dark"), styles }))
+  } catch {
+    // Full or blocked storage only costs the next load its head start.
+  }
+}
+
+/** Show an iframe that FIRST_PAINT_SCRIPT hid until Huet painted it. */
+export function revealPaint() {
+  document.documentElement.style.removeProperty("visibility")
 }
 
 /** Dark mode follows Huet's own polarity: the page is dark when its text is lighter. */
@@ -105,10 +162,10 @@ function roleColors(theme: ResolvedTheme) {
   // Steps, not theme.surface(): its readability nudge jumps far off mid-tone pages.
   const fill = (amount: Parameters<typeof theme.surface>[1]) =>
     typeof amount === "number" ? theme.step(page, amount).hex : theme.surface(background, amount)
-  const mutedForeground = theme.step(theme.root, isDark ? 66 : 51.5).hex
   const ink = (surface: string) => theme.surface(surface, 100)
 
   const card = fill(isDark ? 5 : 0)
+  const mutedForeground = mutedText(theme, isDark ? 66 : 51.5, card, foreground)
   const muted = fill(isDark ? 13 : 3.5)
   const accent = fill(isDark ? 25 : 3.5)
   const secondary = muted
@@ -161,6 +218,22 @@ function roleColors(theme: ResolvedTheme) {
 }
 
 /**
+ * Muted text (descriptions, captions) at the theme's step that matches
+ * shadcn's own on wide ramps. A narrow ramp, such as Radioactive's gray to
+ * lime, leaves that step too faint to read on a card (Lc 34), so the step
+ * moves toward the text until it reads at Lc 45, or at 80% of the text's
+ * own contrast where the ramp can't reach that, so it stays dimmer than text.
+ */
+function mutedText(theme: ResolvedTheme, amount: number, card: string, foreground: string) {
+  const target = Math.min(45, contrast(card, foreground) * 0.8)
+  let color = theme.step(theme.root, amount).hex
+  for (let step = amount; step < 100 && contrast(card, color) < target; step += 0.5) {
+    color = theme.step(theme.root, step).hex
+  }
+  return color
+}
+
+/**
  * The theme on a dark background, for the parts of a light page that shadcn
  * keeps dark (`className="dark"`): the /create and /typeset side menus, the
  * bottom toolbars, and dialogs. The same distance from the dark end as the
@@ -208,7 +281,7 @@ function paintDarkIslands(island: ReturnType<typeof roleColors> | null, roles: s
         "--accent-foreground": island.ink(island.accent),
       }
     : Object.fromEntries([...roles, ...BRAND_ROLES].map((name) => [name, "inherit"]))
-  const decls = Object.entries(vars).map(([name, value]) => `${name}:${value}!important`)
+  const decls = Object.entries(vars).map(([name, value]) => `${name}:${shown(value, name)}!important`)
   // <html> takes the page's colors inline; only the elements inside it are islands.
   style.textContent = `.dark:not(html){${decls.join(";")}}`
 }
@@ -390,7 +463,7 @@ function paintBrand() {
   }
   chart.forEach((color, index) => (vars[`--chart-${index + 1}`] = color))
   const root = document.documentElement
-  for (const [name, value] of Object.entries(vars)) root.style.setProperty(name, value)
+  for (const [name, value] of Object.entries(vars)) root.style.setProperty(name, shown(value))
   paintCharts(chartSteps, chart)
   publishPageColors({ Accent: [brand.accent], Chart: brand.chart })
   watchBrand()
@@ -602,6 +675,24 @@ const rampPosition = (lightness: number) => clamp01((lightness - STOCK_DARK_PAGE
 const FULL_CHROMA = 0.1
 
 /**
+ * Each shade's chroma is held between these quantiles of that shade's chroma
+ * across the colored families, so no hue's alert border or fill outshouts the
+ * rest (red's 950 border on Sunset dark was twice amber's).
+ */
+const CHROMA_BAND = [0.3, 0.45] as const
+
+/** Ramp distance from a family's most colorful shade at which the band fully applies. The peak itself keeps its chroma. */
+const BAND_REACH = 0.12
+
+/**
+ * How far light-page text shades (600–950) move back toward the ramp's
+ * lightness at their Tailwind position. Pinned to the theme's color, amber-900
+ * sat at L 0.28 where sRGB has almost no room for color, so Base light's alert
+ * text looked gray.
+ */
+const TEXT_LIFT = 0.5
+
+/**
  * Tailwind's palette (`--color-red-50` …) on the theme. Grays take the neutral
  * ramp's color. Colored shades go through `place` (the theme's hues, pinned to
  * its colors) and take the hue of their family's most colorful shade, then:
@@ -614,7 +705,11 @@ const FULL_CHROMA = 0.1
  * - On the far side, text shades (900 on a light page, 50 on a dark one) keep
  *   no tint and are at least as colorful as their mirror beside the page (50
  *   as 950). Tailwind makes every 50 nearly white, so dark-mode alert text
- *   lost the alert's color.
+ *   lost the alert's color. On a light page they sit `TEXT_LIFT` of the way
+ *   back toward the ramp's lightness, where there's room for color.
+ * - Away from its family's peak, a shade's chroma is pulled into
+ *   `CHROMA_BAND` for that step, so every hue's borders and fills are about
+ *   equally colorful. The page tint is added afterwards, unchanged.
  */
 function placePalette(swatches: Swatch[], place: Place, ramp: (amount: number) => string, isDark: boolean) {
   const vars: Record<string, string> = {}
@@ -625,6 +720,7 @@ function placePalette(swatches: Swatch[], place: Place, ramp: (amount: number) =
     else families.set(family, [...(families.get(family) ?? []), swatch])
   }
   const tint = rampTint(ramp)
+  const colored: { key: string; step: number; l: number; c: number; hue: number; far: boolean; position: number; fromPeak: number }[] = []
   for (const [family, shades] of families) {
     if (NEUTRAL_FAMILIES.has(family)) {
       for (const shade of shades) vars[shade.key] = ramp(rampPosition(shade.l))
@@ -650,9 +746,22 @@ function placePalette(swatches: Swatch[], place: Place, ramp: (amount: number) =
       const far = isDark ? step < 500 : step > 500
       const mirror = byStep.get(1000 - step)
       const c = far ? Math.max(placedChroma, mirror ? besidePage(mirror) : 0) : besidePage(shade)
-      const keep = far ? 0 : 1 - Math.min(1, c / FULL_CHROMA)
-      vars[shade.key] = tinted(l, c, hue, tint(l), keep)
+      const position = rampPosition(shade.l)
+      const fromPeak = clamp01(Math.abs(position - rampPosition(peak.l)) / BAND_REACH)
+      colored.push({ key: shade.key, step, l, c, hue, far, position, fromPeak })
     }
+  }
+  const chromaByStep = new Map<number, number[]>()
+  for (const { step, c } of colored) chromaByStep.set(step, [...(chromaByStep.get(step) ?? []), c])
+  for (const chromas of chromaByStep.values()) chromas.sort((a, b) => a - b)
+  const quantile = (chromas: number[], q: number) => chromas[Math.min(chromas.length - 1, Math.floor(chromas.length * q))]
+  for (const shade of colored) {
+    const chromas = chromaByStep.get(shade.step)!
+    const banded = Math.min(Math.max(shade.c, quantile(chromas, CHROMA_BAND[0])), quantile(chromas, CHROMA_BAND[1]))
+    const c = shade.c + shade.fromPeak * (banded - shade.c)
+    const l = shade.far && !isDark ? shade.l + TEXT_LIFT * Math.max(0, lightnessOf(ramp(shade.position)) - shade.l) : shade.l
+    const keep = shade.far ? 0 : 1 - Math.min(1, c / FULL_CHROMA)
+    vars[shade.key] = tinted(l, c, shade.hue, tint(l), keep)
   }
   return vars
 }
@@ -800,7 +909,7 @@ function paintCharts(steps: string[], chart: string[]) {
       const index = Number(prop.slice("--chart-".length)) - 1
       const color = own[index] ?? own[own.length - 1] ?? steps[index]
       if (!color) continue
-      decls.push(`${prop}: ${color} !important`)
+      decls.push(`${prop}: ${shown(color)} !important`)
     }
     if (decls.length) css += `${selector}{${decls.join(";")}}`
   }
@@ -923,7 +1032,7 @@ function writeChartConfigs() {
       if (!literal.length) continue
       literal.sort((a, b) => a.l - b.l)
       const last = Math.max(1, literal.length - 1)
-      const decls = literal.map((swatch, i) => `${swatch.key}: ${color(swatch, i / last)} !important`)
+      const decls = literal.map((swatch, i) => `${swatch.key}: ${shown(color(swatch, i / last))} !important`)
       css += `${rule.selectorText}{${decls.join(";")}}`
     }
   }
@@ -944,7 +1053,24 @@ function paintTopNav(background: string) {
     style.id = "huet-top-nav"
     document.head.append(style)
   }
-  style.textContent = `header{background-color:${background}!important}`
+  style.textContent = `header{background-color:${shown(background)}!important}`
+}
+
+/**
+ * Tailwind's shadows (shadow-sm, shadow-lg…) are black at 10% unless a
+ * shadow-* color utility sets --tw-shadow-color. Below 1, contrast fades them
+ * with the rest of the page. The few shadows at 5% or 25% (shadow-xs,
+ * shadow-2xl) fade from 10% too.
+ */
+function paintShadows(amount: number) {
+  let style = document.getElementById("huet-shadows")
+  if (!style) {
+    style = document.createElement("style")
+    style.id = "huet-shadows"
+    document.head.append(style)
+  }
+  // --tw-shadow-color doesn't inherit, so every element takes it, below any utility.
+  style.textContent = amount < 1 ? `:where(*){--tw-shadow-color:rgb(0 0 0 / ${0.1 * amount})}` : ""
 }
 
 /**
@@ -958,7 +1084,7 @@ function paintTopNav(background: string) {
 function paintCode(theme: ResolvedTheme, page: string, code: string) {
   const on = (background: string) =>
     Object.entries(themeVariables(theme.tokensOn(theme.surfaceOf(background))))
-      .map(([name, value]) => `${name}:${value}`)
+      .map(([name, value]) => `${name}:${shown(value)}`)
       .join(";")
   let style = document.getElementById("huet-code")
   if (!style) {
@@ -1045,7 +1171,7 @@ function paintThemeHues(
               : NEUTRALS.has(prop) || swatch.c < 0.02
                 ? "inherit"
                 : place(swatch)
-      decls.push(`${prop}: ${value} !important`)
+      decls.push(`${prop}: ${shown(value)} !important`)
     }
     if (decls.length) css += `${selector}{${decls.join(";")}}`
   }
@@ -1113,6 +1239,16 @@ function luminance(hex: string) {
 let imageMount: ReturnType<typeof mountImages> | null = null
 let imageWatch: MutationObserver | null = null
 
+/**
+ * shadcn's avatars are `https://github.com/<user>.png`, which redirects to
+ * avatars.githubusercontent.com without CORS headers, so a CORS request for
+ * it fails. The avatar host itself allows CORS: ask it directly.
+ */
+function corsSource(src: string) {
+  const match = /^https:\/\/github\.com\/([\w-]+)\.png(\?.*)?$/.exec(src)
+  return match ? `https://avatars.githubusercontent.com/${match[1]}${match[2] ?? ""}` : src
+}
+
 /** Let Huet read cross-origin pixels, and give attribute-sized images a size the canvas can copy. */
 function prepareImage(img: HTMLImageElement) {
   if (img.dataset.huetPrepared) return
@@ -1124,7 +1260,15 @@ function prepareImage(img: HTMLImageElement) {
   if (!img.crossOrigin && img.src) {
     try {
       const origin = new URL(img.currentSrc || img.src, location.href).origin
-      if (origin !== location.origin) img.crossOrigin = "anonymous"
+      if (origin !== location.origin) {
+        const src = corsSource(img.src)
+        if (src !== img.src && !img.srcset) img.src = src
+        img.crossOrigin = "anonymous"
+        // A host without CORS headers fails the request, and the image shows
+        // as broken. Fetch it again without CORS: Huet can't read those
+        // pixels, so it gives up on recoloring and shows the original.
+        img.addEventListener("error", () => img.removeAttribute("crossorigin"), { once: true })
+      }
     } catch {
       // An empty or relative src can wait until it has a URL.
     }

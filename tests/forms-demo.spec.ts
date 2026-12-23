@@ -13,25 +13,24 @@ async function open(page: Page) {
 const css = (page: Page, selector: string, property: string) =>
   page.locator(selector).first().evaluate((el, p) => getComputedStyle(el).getPropertyValue(p), property);
 
-test("the toggle applies the minimal form styles and is remembered", async ({ page }) => {
+test("the minimal form styles are on by default, and turning them off is remembered", async ({ page }) => {
   const toggle = await open(page);
   const form = page.locator("form[data-forms-demo]");
-  await expect(toggle).not.toBeChecked();
-  await expect(form).not.toHaveAttribute("data-huet-forms");
-  await expect(page.getByLabel("Checked", { exact: true })).toHaveCSS("appearance", "auto");
-
-  await toggle.click();
+  await expect(toggle).toBeChecked();
   await expect(form).toHaveAttribute("data-huet-forms", "");
   await expect(page.getByLabel("Checked", { exact: true })).toHaveCSS("appearance", "none");
 
+  await toggle.click();
+  await expect(form).not.toHaveAttribute("data-huet-forms");
+  await expect(page.getByLabel("Checked", { exact: true })).toHaveCSS("appearance", "auto");
+
   await page.reload();
-  await expect(page.getByRole("switch", { name: "Minimal styling" })).toBeChecked();
-  await expect(form).toHaveAttribute("data-huet-forms", "");
+  await expect(page.getByRole("switch", { name: "Minimal styling" })).not.toBeChecked();
+  await expect(form).not.toHaveAttribute("data-huet-forms");
 });
 
 test("controls take their colors from the theme and the surface they're on", async ({ page }) => {
-  const toggle = await open(page);
-  await toggle.click();
+  await open(page);
   const border = await css(page, "#page", "--huet-border");
   // Lines use the surface's border color, fills use the text color
   await expect(page.getByLabel("Name", { exact: true })).toHaveCSS("border-top-color", hexToRgb(border));
@@ -53,23 +52,64 @@ test("controls take their colors from the theme and the surface they're on", asy
 });
 
 test("disabled controls fade along with their labels, once", async ({ page }) => {
-  const toggle = await open(page);
-  await toggle.click();
+  await open(page);
   const color = (text: string) => page.locator("label", { hasText: text }).evaluate((el) => getComputedStyle(el).color);
   const drone = page.getByLabel("Drone (disabled)");
-  // Black text mixed 55% over white
-  const faded = "color(srgb 0.45 0.45 0.45)";
+  // The page's disabled text color, which the solver writes next to --huet-muted
+  const faded = hexToRgb(await css(page, "#page", "--huet-disabled"));
   expect(await color("Express")).toBe("rgb(0, 0, 0)");
   expect(await color("Drone (disabled)")).toBe(faded);
   // The radio inherits the faded color rather than fading it again
   await expect(drone).toHaveCSS("color", faded);
-  await expect(page.locator("form button[type=button][disabled]")).toHaveCSS("color", faded);
+  await expect(page.locator("form button[type=button][disabled]").first()).toHaveCSS("color", faded);
+});
+
+test("disabled text and lines keep the same Lc on light and dark surfaces", async ({ page }) => {
+  await open(page);
+  for (const theme of ["Base", "Orange Boost"]) {
+    if (theme !== "Base") {
+      await (await openConfigurator(page)).getByRole("button", { name: theme, exact: true }).click();
+      await page.reload();
+      await expect(page.locator("h1[data-theme-name]")).toHaveText(theme);
+    }
+    // Disabled text and lines as a share of the enabled ones' Lc, and their own Lc,
+    // on the page, an inverted surface and a blue one
+    const shares: Record<string, number[][]> = {};
+    for (const end of ["max", "min"]) {
+      const slider = (await openConfigurator(page, "Edit Theme")).getByRole("slider", { name: "Background" });
+      await slider.fill((await slider.getAttribute(end))!);
+      for (const scope of ["form > section", "fieldset.huet-bg-100", "fieldset.huet-bg-blue-20"]) {
+        const [bg, enabledText, text, line, enabledLine] = await page.locator(scope).filter({ has: page.locator("input[type=text][disabled]") }).first().evaluate((el) => {
+          const surface = el.closest("[data-huet-color-bg], #page")!;
+          const field = el.querySelector("input[type=text][disabled]")!;
+          const enabled = el.querySelector("input[type=text]:not([disabled])")!;
+          const style = (x: Element) => getComputedStyle(x);
+          return [style(surface).getPropertyValue("--huet-background"), style(enabled.closest("label")!).color,
+            style(field.closest("label")!).color, style(field).borderTopColor, style(enabled).borderTopColor];
+        });
+        const [lc, lcText, lcLine, lcEnabledLine] = [enabledText, text, line, enabledLine].map((x) => contrast(x.trim(), bg.trim()));
+        (shares[scope] ??= []).push([lcText / lc, lcLine / lcEnabledLine, lcText, lcLine]);
+      }
+    }
+    for (const [scope, [light, dark]] of Object.entries(shares)) {
+      const message = `${theme} ${scope}: light ${light}, dark ${dark}`;
+      // Text aims for Lc 40, 4/9 of the foreground's 90 and 37% of the endpoint's Lc 107
+      for (const [text, line] of [light, dark]) {
+        expect(text, message).toBeGreaterThan(0.35);
+        expect(text, message).toBeLessThan(0.5);
+        expect(line, message).toBeCloseTo(0.5, 1);
+      }
+      // The same Lc whether the surface is light or dark. (A 55% sRGB mix gave
+      // Base's disabled text Lc 73 on white and Lc 41 on black.)
+      expect(Math.abs(light[2] - dark[2]), message).toBeLessThan(2);
+      expect(Math.abs(light[3] - dark[3]), message).toBeLessThan(1);
+    }
+  }
 });
 
 test("disabled fields keep a faded outline, and disabled sliders keep their fill stronger than the track", async ({ page }) => {
-  const toggle = await open(page);
-  await toggle.click();
-  const field = page.locator("form label", { hasText: "Disabled" }).locator("input[type=text]");
+  await open(page);
+  const field = page.getByRole("textbox", { name: "Disabled", exact: true });
   await expect(field).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
   await expect(field).not.toHaveCSS("border-top-color", "rgba(0, 0, 0, 0)");
   for (const theme of ["Base", "Orange Boost"]) {
@@ -97,6 +137,7 @@ test("disabled fields keep a faded outline, and disabled sliders keep their fill
 /** APCA contrast (unsigned Lc) of a computed color on a background, rgb() or color(srgb …) */
 function contrast(color: string, background: string) {
   const hex = (value: string) => {
+    if (value.startsWith("#")) return value;
     const channels = value.startsWith("color(")
       ? value.slice(11, -1).split(" ").map(Number)
       : value.slice(value.indexOf("(") + 1, -1).split(",").map((x) => Number(x) / 255);
