@@ -558,7 +558,7 @@ const page = mountTheme(document.body, theme, { background: 0, viewing: compensa
 page.update(theme, { viewing: null }); // off again
 ```
 
-`viewing(scene)` is the model itself: `light(color, x, y)` says where the light at a spot comes from, `visibility(detail)` counts the just-noticeable steps between a detail and its background, and `compensate(detail)` gives the color that restores them. A browser can't sense the room, so the page has to ask or assume. See [viewing light](https://github.com/markmiro/huet/blob/master/docs/viewing-light.md) for the equations, their sources, how big each effect is, and the limits. The example demos' Viewing Light page lets you change the room, the screen, the page and the eye.
+`viewing(scene)` is the model itself: `light(color, x, y)` says where the light at a spot comes from, `visibility(detail)` says how strong a detail looks against its background (`strength`, in L\* points, beside the `intended` strength) and whether it can be seen at all (`steps`), and `compensate(detail)` gives the color that looks as strong as intended. A browser can't sense the room, so the page has to ask or assume. See [viewing light](https://github.com/markmiro/huet/blob/master/docs/viewing-light.md) for the equations, their sources, how big each effect is, and the limits. The example demos' Viewing Light page lets you change the room, the screen, the page and the eye, and has two short tests that fit the model to your own eyes.
 
 ## Compatibility and limits
 
