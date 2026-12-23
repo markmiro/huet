@@ -30,20 +30,19 @@ const hexOf = (page: Page, selector: string, property: "backgroundColor" | "colo
       return "#" + [r, g, b].map((v) => v.toString(16).padStart(2, "0")).join("");
     }, property);
 
-for (const [mode, background, grays] of [
-  ["light", 1, { card: "#ffffff", muted: "#f4f4f4", sidebar: "#f9f9f9", "muted-foreground": "#737373" }],
-  ["dark", 0, { card: "#181818", muted: "#272727", sidebar: "#181818", "muted-foreground": "#a1a1a1" }],
+for (const [name, background, grays] of [
+  ["Base", 1, { card: "#ffffff", muted: "#f4f4f4", sidebar: "#f9f9f9", "muted-foreground": "#737373" }],
+  ["Base", 0, { card: "#181818", muted: "#272727", sidebar: "#181818", "muted-foreground": "#a1a1a1" }],
+  // Flare only spreads colors near black, so amounts tuned for it on Base left this page's cards hard to see.
+  ["Radioactive", 0, { card: "#737b7b", sidebar: "#737b7b", "muted-foreground": "#b2df41" }],
 ] as const) {
-  test(`Base keeps shadcn's own grays (${mode})`, async ({ page }) => {
-    // The adapter's amounts are picked to land on them, so they have to move when the spacing of amounts does.
-    await open(page, "/", themes.Base, background);
+  test(`the default flare leaves shadcn's grays where they were picked (${name}, ${background ? "light" : "dark"})`, async ({ page }) => {
+    await open(page, "/", themes[name], background);
     const painted = await page.evaluate(
       (names) => names.map((name) => [name, document.documentElement.style.getPropertyValue(`--${name}`)]),
       Object.keys(grays),
     );
-    const level = (hex: string) => parseInt(hex.slice(1, 3), 16);
-    for (const [name, hex] of painted)
-      expect(Math.abs(level(hex) - level(grays[name as keyof typeof grays])), `--${name} ${hex}`).toBeLessThanOrEqual(1);
+    expect(Object.fromEntries(painted)).toEqual(grays);
   });
 }
 

@@ -11,6 +11,7 @@ import { coordinatesOf, mountImages, mountSvgs, recolorer } from "huet/images"
 // adapter uses Huet's solver directly.
 import {
   contrast,
+  defaultFlare,
   fade,
   rampThrough,
   resolveTheme,
@@ -53,7 +54,10 @@ export function applyHuet(
   edits = pageEdits
   stealPalette()
   // Every color here is worked out at full contrast, then faded as it's written.
-  const full: Theme = (picked.contrast ?? 1) < 1 ? { ...picked, contrast: 1 } : picked
+  // shadcn's grays were picked by eye, so they already allow for screen flare.
+  // Only flare a theme sets beyond the default spreads them further.
+  const flare = Math.max(0, (picked.flare ?? defaultFlare) - defaultFlare)
+  const full: Theme = { ...picked, contrast: Math.max(1, picked.contrast ?? 1), flare }
   const theme = resolveTheme(full, { background: pageBackground })
   shown = fader(theme.background, picked.contrast ?? 1)
   const page = roleColors(theme)
@@ -156,26 +160,24 @@ function roleColors(theme: ResolvedTheme) {
   // Match the configurator: primary and foreground use the full contrast range.
   const foreground = theme.step(theme.root, 100).hex
   const isDark = isDarkTheme(theme)
-  // The amounts here land on shadcn's own grays on Base, with amounts spaced
-  // for the default screen flare. A theme's own `flare` moves them.
   // shadcn's dark page is near-black; its light page is the ramp endpoint.
-  const background = isDark ? theme.step(theme.root, 1.75).hex : tokens.background
+  const background = isDark ? theme.step(theme.root, 2.75).hex : tokens.background
   const page = theme.surfaceOf(background)
   // Steps, not theme.surface(): its readability nudge jumps far off mid-tone pages.
   const fill = (amount: Parameters<typeof theme.surface>[1]) =>
     typeof amount === "number" ? theme.step(page, amount).hex : theme.surface(background, amount)
   const ink = (surface: string) => theme.surface(surface, 100)
 
-  const card = fill(isDark ? 2.75 : 0)
-  const mutedForeground = mutedText(theme, isDark ? 60.75 : 58.75, card, foreground)
-  const muted = fill(isDark ? 7.5 : 4.25)
-  const accent = fill(isDark ? 17.5 : 4.25)
+  const card = fill(isDark ? 5 : 0)
+  const mutedForeground = mutedText(theme, isDark ? 66 : 51.5, card, foreground)
+  const muted = fill(isDark ? 13 : 3.5)
+  const accent = fill(isDark ? 25 : 3.5)
   const secondary = muted
-  const sidebar = fill(isDark ? 2.75 : 2.25)
-  const surface = fill(isDark ? 2.75 : 2.5)
+  const sidebar = fill(isDark ? 5 : 1.75)
+  const surface = fill(isDark ? 5 : 2.3)
   const border = isDark
     ? `color-mix(in srgb, ${theme.ramp(1)} 10%, transparent)`
-    : fill(10.25)
+    : fill(9)
   const themedRing = ring ? theme.ramp(clamp01(ring.l)) : tokens.border
 
   const vars: Record<string, string> = {
@@ -206,7 +208,7 @@ function roleColors(theme: ResolvedTheme) {
     "--surface-foreground": foreground,
     "--code": surface,
     "--code-foreground": foreground,
-    "--code-highlight": fill(isDark ? 7.5 : 5),
+    "--code-highlight": fill(isDark ? 13 : 4.6),
     "--code-number": mutedForeground,
     "--selection": foreground,
     "--selection-foreground": background,
