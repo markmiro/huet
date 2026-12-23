@@ -358,7 +358,7 @@ export function NestedSurfaces() {
                 ))}
               </Layer>
 
-              <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+              <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
                 <Layer
                   huet="huet-bg-0 ring-border"
                   shadcn="bg-card text-card-foreground ring-foreground/5 dark:ring-foreground/10"
