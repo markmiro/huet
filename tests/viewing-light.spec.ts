@@ -91,3 +91,61 @@ test("the matching test fits the floor to what's matched", async ({ page }) => {
   await results.getByRole("button", { name: "Use this" }).click();
   await expect(page.getByLabel("Floor: light the eye adds over everything")).toHaveValue(/^[12]\./);
 });
+
+// docs/viewing-light.md quotes these: on a dark page that shows a bright video, the video is the stray light.
+test("the YouTube demo's dark pills sit under the video's stray light, in a pitch black room", async ({ page }) => {
+  await page.setViewportSize({ width: 1728, height: 1117 });
+  /** The stray light on two fills and how strong they look, on the page as it's drawn with this background. */
+  const read = async (background: number) => {
+    await page.goto("/youtube");
+    await page.locator("#page[data-huet-root]").waitFor();
+    await page.evaluate(async (value) => {
+      const store = await import("/src/demo/components/themeStore.ts" as string);
+      store.setDemoTheme({ background: value });
+    }, background);
+    await page.reload();
+    await page.locator("#page[data-huet-root]").waitFor();
+    await page.waitForLoadState("networkidle");
+    const png = (await page.screenshot()).toString("base64");
+    return page.evaluate(async (shot) => {
+      const v = await import("/packages/huet/src/viewing/index.ts" as string);
+      const image = new Image();
+      image.src = `data:image/png;base64,${shot}`;
+      await image.decode();
+      const canvas = document.createElement("canvas");
+      canvas.width = image.width;
+      canvas.height = image.height;
+      const context = canvas.getContext("2d")!;
+      context.drawImage(image, 0, 0);
+      const pixels = context.getImageData(0, 0, image.width, image.height);
+      const shown = v.pageOfPixels(pixels, Math.round(image.width / 3));
+      const model = v.viewing({ display: { ...v.macBookPro16, white: v.autoBrightness(0) }, room: v.rooms["pitch black"], viewer: v.typicalViewer, page: shown });
+      const hexAt = (x: number, y: number) => {
+        const i = (Math.round(y) * pixels.width + Math.round(x)) * 4;
+        return "#" + [0, 1, 2].map((k) => pixels.data[i + k].toString(16).padStart(2, "0")).join("");
+      };
+      const measure = (label: string) => {
+        const box = [...document.querySelectorAll("button")].find((button) => button.textContent!.trim() === label)!.getBoundingClientRect();
+        // A spot in the fill, clear of its label, and the page just outside it
+        const x = box.left + 7, y = box.top + box.height / 2;
+        const seen = model.visibility({ color: hexAt(x, y), background: hexAt(box.left - 6, y), width: box.width, height: box.height, x: x / innerWidth, y: y / innerHeight });
+        return { stray: seen.light.flare, strength: seen.strength, intended: seen.intended };
+      };
+      return { mean: v.meanLight(shown), share: measure("Share"), chip: measure("Insects") };
+    }, png);
+  };
+  const light = await read(1), dark = await read(0);
+  // The dark page is a tenth to a fifth as bright as white overall: the video and the thumbnails.
+  expect(dark.mean).toBeGreaterThan(0.08);
+  expect(dark.mean).toBeLessThan(0.25);
+  // A flat black page would have none. The fill under the video has about 1% of white over it, and the chip beside the thumbnails 2%.
+  expect(dark.share.stray).toBeGreaterThan(0.006);
+  expect(dark.share.stray).toBeLessThan(0.015);
+  expect(dark.chip.stray).toBeGreaterThan(0.015);
+  expect(dark.chip.stray).toBeLessThan(0.032);
+  // So the same fills look about half as strong as they do in light mode.
+  expect(dark.share.strength / light.share.strength).toBeGreaterThan(0.45);
+  expect(dark.share.strength / light.share.strength).toBeLessThan(0.7);
+  expect(dark.chip.strength / light.chip.strength).toBeGreaterThan(0.3);
+  expect(dark.chip.strength / light.chip.strength).toBeLessThan(0.5);
+});
