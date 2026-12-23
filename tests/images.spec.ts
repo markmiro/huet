@@ -56,49 +56,75 @@ async function setup(page: Page, { webgl = true } = {}) {
 }
 
 for (const webgl of [true, false]) {
-  test(`mountImages recolors, follows changes, and cleans up (${webgl ? "GPU" : "CPU"})`, async ({ page }) => {
+  test(`mountImages recolors over the image, follows changes, and cleans up (${webgl ? "GPU" : "CPU"})`, async ({ page }) => {
     const errors: string[] = [];
     page.on("pageerror", (e) => errors.push(e.message));
     await setup(page, { webgl });
     const result = await page.evaluate(async () => {
-      const { images, core, fixture, pixels, canvasPixels, difference, tick } = window as any;
+      const { images, fixture, pixels, canvasPixels, difference, tick } = window as any;
+      const sheet = document.createElement("style");
+      sheet.textContent = ".cover { object-fit: cover; opacity: 0.5 }";
+      document.head.append(sheet);
       const root = document.createElement("div");
-      root.innerHTML = `<img data-huet-recolor class="photo" style="border: 1px solid red" src="${fixture}" alt="Ramp"><img class="plain" src="${fixture}" alt="">`;
-      document.body.append(root);
+      root.style.cssText = "position: relative; padding: 10px";
+      root.innerHTML = `<img data-huet-recolor class="photo" style="display: block; width: 64px; height: 32px; border: 3px solid red; border-radius: 8px" src="${fixture}" alt="Ramp"><img class="plain" src="${fixture}" alt="">`;
+      document.body.prepend(root);
       const img = root.querySelector<HTMLImageElement>("img[data-huet-recolor]")!;
       const original = await pixels(fixture);
+      const clicks: string[] = [];
+      img.addEventListener("click", () => clicks.push("img"));
 
       const sunset = { neutral: ["#242744", "#ffe173"], colorModel: "hcl" };
       const mount = images.mountImages(root, sunset, { hoverOriginal: true });
       await mount.ready();
       const canvas = img.nextElementSibling as HTMLCanvasElement;
+      const box = img.getBoundingClientRect();
+      const over = canvas.getBoundingClientRect();
       const shown = {
         canvas: canvas instanceof HTMLCanvasElement,
+        // The <img> stays as it was, with its border; only its pixels move out of view.
         imgDisplay: getComputedStyle(img).display,
-        className: canvas.className,
-        border: canvas.style.border,
-        label: canvas.getAttribute("aria-label"),
-        role: canvas.getAttribute("role"),
+        imgVisible: getComputedStyle(img).visibility,
+        imgBorder: getComputedStyle(img).borderTopColor,
+        imgPixels: getComputedStyle(img).objectPosition,
         src: img.getAttribute("src") === fixture,
+        // The canvas covers the content box, inside the border, and lets the pointer through.
+        left: over.left - box.left,
+        top: over.top - box.top,
+        width: over.width,
+        height: over.height,
+        radius: canvas.style.borderRadius,
+        pointer: getComputedStyle(canvas).pointerEvents,
+        hidden: canvas.getAttribute("aria-hidden"),
+        marker: img.getAttribute("data-huet-recolored"),
       };
+      document.elementFromPoint(over.left + 5, over.top + 5)!.dispatchEvent(new MouseEvent("click", { bubbles: true }));
       const sunsetDiff = difference(original, canvasPixels(canvas));
 
-      mount.update({ neutral: ["#000000", "#ffffff"] });
-      await mount.ready();
-      const identityDiff = difference(original, canvasPixels(canvas));
-
-      canvas.dispatchEvent(new PointerEvent("pointerenter"));
-      const hovered = !canvas.isConnected && getComputedStyle(img).display !== "none";
+      img.dispatchEvent(new PointerEvent("pointerenter"));
+      const hovered = { canvas: getComputedStyle(canvas).visibility, imgPixels: getComputedStyle(img).objectPosition };
       img.dispatchEvent(new PointerEvent("pointerleave"));
-      const left = img.nextElementSibling === canvas && getComputedStyle(img).display === "none";
+      const left = getComputedStyle(canvas).visibility;
 
-      img.className = "photo wide";
-      img.alt = "";
+      // The canvas draws like the image does, as the page restyles it.
+      img.className = "photo cover";
       await tick();
-      const mirrored = { className: canvas.className, hidden: canvas.getAttribute("aria-hidden") };
+      const restyled = { fit: canvas.style.objectFit, opacity: canvas.style.opacity };
+
+      // A theme that changes nothing shows the original, with no canvas.
+      mount.update({ neutral: ["#000000", "#ffffff"] });
+      const off = {
+        canvases: root.querySelectorAll("canvas").length,
+        marker: img.getAttribute("data-huet-recolored"),
+        style: img.getAttribute("style"),
+      };
+      // Back to a theme: the original keeps showing until its copy is ready.
+      mount.update(sunset);
+      const held = { marker: img.getAttribute("data-huet-recolored"), visible: getComputedStyle(img).visibility };
+      await mount.ready();
+      const back = img.nextElementSibling instanceof HTMLCanvasElement && img.getAttribute("data-huet-recolored") === "";
 
       // Images added later and new originals are picked up.
-      mount.update(sunset);
       const added = Object.assign(document.createElement("img"), { src: fixture });
       added.setAttribute("data-huet-recolor", "");
       root.append(added);
@@ -114,34 +140,55 @@ for (const webgl of [true, false]) {
       const swappedSize = canvasPixels(img.nextElementSibling as HTMLCanvasElement).length / 4;
 
       mount.destroy();
+      sheet.remove();
       return {
         shown,
+        clicks,
         sunsetDiff,
-        identityDiff,
         hovered,
         left,
-        mirrored,
+        restyled,
+        off,
+        held,
+        back,
         added: addedRecolored,
         swappedSize,
         canvases: root.querySelectorAll("canvas").length,
-        restored: img.getAttribute("src") === swapped && img.getAttribute("style") === "border: 1px solid red;",
+        restored:
+          img.getAttribute("src") === swapped &&
+          img.getAttribute("style") === "display: block; width: 64px; height: 32px; border: 3px solid red; border-radius: 8px;",
         marker: img.hasAttribute("data-huet-recolored"),
       };
     });
     expect(result.shown).toEqual({
       canvas: true,
-      imgDisplay: "none",
-      className: "photo",
-      border: "1px solid red",
-      label: "Ramp",
-      role: "img",
+      imgDisplay: "block",
+      imgVisible: "visible",
+      imgBorder: "rgb(255, 0, 0)",
+      imgPixels: "-100000px -100000px",
       src: true,
+      left: 3,
+      top: 3,
+      // The page sizes boxes with box-sizing: border-box.
+      width: 64 - 6,
+      height: 32 - 6,
+      radius: "5px",
+      pointer: "none",
+      hidden: "true",
+      marker: "",
     });
+    expect(result.clicks).toEqual(["img"]);
     expect(result.sunsetDiff).toBeGreaterThan(20);
-    expect(result.identityDiff).toBeLessThan(3);
-    expect(result.hovered).toBe(true);
-    expect(result.left).toBe(true);
-    expect(result.mirrored).toEqual({ className: "photo wide", hidden: "true" });
+    expect(result.hovered).toEqual({ canvas: "hidden", imgPixels: "50% 50%" });
+    expect(result.left).toBe("visible");
+    expect(result.restyled).toEqual({ fit: "cover", opacity: "0.5" });
+    expect(result.off).toEqual({
+      canvases: 0,
+      marker: "original",
+      style: "display: block; width: 64px; height: 32px; border: 3px solid red; border-radius: 8px;",
+    });
+    expect(result.held).toEqual({ marker: "original", visible: "visible" });
+    expect(result.back).toBe(true);
     expect(result.added).toBe(true);
     expect(result.swappedSize).toBe(16);
     expect(result.canvases).toBe(0);
@@ -160,7 +207,8 @@ for (const webgl of [true, false]) {
       root.innerHTML = `<img data-huet-recolor src="${fixture}" alt="">`;
       document.body.append(root);
       const img = root.querySelector("img")!;
-      const theme = { neutral: ["#000000", "#ffffff"] };
+      // Ramps of their own, so every contrast draws a copy.
+      const theme = { neutral: ["#000000", "#fffaf0"] };
       const alphas = async () => {
         await mount.ready();
         const pixels = canvasPixels(img.nextElementSibling as HTMLCanvasElement);
@@ -172,14 +220,18 @@ for (const webgl of [true, false]) {
       const none = await alphas();
       mount.update(theme);
       const full = await alphas();
+      // The default ramps change nothing, but a lower contrast still fades them.
+      mount.update({ neutral: ["#000000", "#ffffff"], contrast: 0.5 });
+      const faded = img.nextElementSibling instanceof HTMLCanvasElement;
       mount.destroy();
-      return { half, none, full };
+      return { half, none, full, faded };
     });
     // Alpha is stored in 8 bits: half of 255 rounds either way.
     expect(result.half.length).toBe(1);
     expect(Math.abs(result.half[0] - 127.5)).toBeLessThanOrEqual(1);
     expect(result.none).toEqual([0]);
     expect(result.full).toEqual([255]);
+    expect(result.faded).toBe(true);
   });
 }
 
@@ -225,7 +277,9 @@ test("mountImages never paints the original", async ({ page }) => {
     const sample = () => {
       for (const img of root.querySelectorAll("img")) {
         const style = getComputedStyle(img);
-        if (style.visibility === "visible" && style.display !== "none" && img.complete) frames.push("original");
+        // Recolored images keep showing their box, with their pixels out of view.
+        const painted = style.objectPosition !== "-100000px -100000px";
+        if (style.visibility === "visible" && style.display !== "none" && painted && img.complete) frames.push("original");
       }
       if (root.querySelector("canvas")) frames.push("recolored");
       if (sampling) requestAnimationFrame(sample);
@@ -263,7 +317,7 @@ test("mountImages redraws once per frame, and only near the viewport", async ({ 
     let draws = 0;
     const drawImage = CanvasRenderingContext2D.prototype.drawImage;
     CanvasRenderingContext2D.prototype.drawImage = function (this: CanvasRenderingContext2D, ...args: any[]) {
-      if (this.canvas.getAttribute("role") === "img") draws++;
+      if (this.canvas.hasAttribute("data-huet-image")) draws++;
       return (drawImage as any).apply(this, args);
     };
     const root = document.createElement("div");

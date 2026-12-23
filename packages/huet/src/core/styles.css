@@ -94,6 +94,18 @@
   :where([data-huet-color-outline]) {
     outline-color: var(--huet-relative-outline);
   }
+  /* Rings are Tailwind's box-shadows: ring-2 sets the width and reads these. Without
+     Tailwind, draw your own: box-shadow: 0 0 0 2px var(--tw-ring-color). */
+  :where([data-huet-color-ring]) {
+    --tw-ring-color: var(--huet-relative-ring);
+    --tw-ring-offset-color: var(--huet-relative-ring-offset);
+  }
+  :where([data-huet-color-fill]) {
+    fill: var(--huet-relative-fill);
+  }
+  :where([data-huet-color-stroke]) {
+    stroke: var(--huet-relative-stroke);
+  }
   /* Elements with Tailwind variants on their background (hover:huet-bg-20) start at rest.
      The utilities in tailwind-utilities.css set the active state. */
   :where([data-huet-state]) {
@@ -104,5 +116,34 @@
     :where([data-huet-color-text]) { color: CanvasText; }
     :where([data-huet-color-border]) { border-color: ButtonBorder; }
     :where([data-huet-color-outline]) { outline-color: Highlight; }
+    :where([data-huet-color-fill]) { fill: CanvasText; }
+    :where([data-huet-color-stroke]) { stroke: CanvasText; }
   }
+}
+
+/* Overlays such as a dialog's backdrop: the theme's darkest color, see-through.
+   Huet doesn't track a scrim as a background, so put content beside it, not inside. */
+@layer components {
+  .huet-scrim { background-color: color-mix(in srgb, var(--huet-scrim) 50%, transparent); }
+  .huet-scrim\/0 { background-color: color-mix(in srgb, var(--huet-scrim) 0%, transparent); }
+  .huet-scrim\/5 { background-color: color-mix(in srgb, var(--huet-scrim) 5%, transparent); }
+  .huet-scrim\/10 { background-color: color-mix(in srgb, var(--huet-scrim) 10%, transparent); }
+  .huet-scrim\/15 { background-color: color-mix(in srgb, var(--huet-scrim) 15%, transparent); }
+  .huet-scrim\/20 { background-color: color-mix(in srgb, var(--huet-scrim) 20%, transparent); }
+  .huet-scrim\/25 { background-color: color-mix(in srgb, var(--huet-scrim) 25%, transparent); }
+  .huet-scrim\/30 { background-color: color-mix(in srgb, var(--huet-scrim) 30%, transparent); }
+  .huet-scrim\/35 { background-color: color-mix(in srgb, var(--huet-scrim) 35%, transparent); }
+  .huet-scrim\/40 { background-color: color-mix(in srgb, var(--huet-scrim) 40%, transparent); }
+  .huet-scrim\/45 { background-color: color-mix(in srgb, var(--huet-scrim) 45%, transparent); }
+  .huet-scrim\/50 { background-color: color-mix(in srgb, var(--huet-scrim) 50%, transparent); }
+  .huet-scrim\/55 { background-color: color-mix(in srgb, var(--huet-scrim) 55%, transparent); }
+  .huet-scrim\/60 { background-color: color-mix(in srgb, var(--huet-scrim) 60%, transparent); }
+  .huet-scrim\/65 { background-color: color-mix(in srgb, var(--huet-scrim) 65%, transparent); }
+  .huet-scrim\/70 { background-color: color-mix(in srgb, var(--huet-scrim) 70%, transparent); }
+  .huet-scrim\/75 { background-color: color-mix(in srgb, var(--huet-scrim) 75%, transparent); }
+  .huet-scrim\/80 { background-color: color-mix(in srgb, var(--huet-scrim) 80%, transparent); }
+  .huet-scrim\/85 { background-color: color-mix(in srgb, var(--huet-scrim) 85%, transparent); }
+  .huet-scrim\/90 { background-color: color-mix(in srgb, var(--huet-scrim) 90%, transparent); }
+  .huet-scrim\/95 { background-color: color-mix(in srgb, var(--huet-scrim) 95%, transparent); }
+  .huet-scrim\/100 { background-color: color-mix(in srgb, var(--huet-scrim) 100%, transparent); }
 }

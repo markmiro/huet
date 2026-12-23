@@ -120,6 +120,9 @@ importers:
       shiki:
         specifier: ^4.5.0
         version: 4.5.0
+      tailwind-merge:
+        specifier: ^3.7.0
+        version: 3.7.0
       typescript:
         specifier: ^7.0.2
         version: 7.0.2
