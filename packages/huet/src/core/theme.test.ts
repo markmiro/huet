@@ -328,8 +328,10 @@ describe("static classes and Tailwind", () => {
     // Close to amount × opacity, since amounts are equal steps in L*.
     expect(solidAmount(20, 50)).toBe(10);
     expect(solidAmount(100, 50)).toBe(50);
-    expect(solidAmount(60, 30)).toBe(20);
-    expect(solidAmount(100, 90)).toBe(90);
+    // 20 is closer on a white page, 10 on a black one, where amounts step further for screen flare.
+    expect(solidAmount(60, 30)).toBe(10);
+    expect(solidAmount(60, 30, undefined, { backgrounds: [1] })).toBe(20);
+    expect(solidAmount(100, 90)).toBe(95);
     expect(solidAmount(100, 100)).toBe(100);
     expect(solidAmount(100, 0)).toBe(0);
     // The match depends on the page: on a dark page alone, blue-20/50 is closest to blue-5.
@@ -347,7 +349,7 @@ describe("static classes and Tailwind", () => {
 
     expect(solidClass("hover:huet-bg-20/50")).toBe("hover:huet-bg-10");
     expect(solidClass("focus-visible:huet-ring-60/50")).toBe("focus-visible:huet-ring-30");
-    expect(solidClass("aria-invalid:huet-ring-red-60/[.2]")).toBe("aria-invalid:huet-ring-red-10");
+    expect(solidClass("aria-invalid:huet-ring-red-60/[.2]")).toBe("aria-invalid:huet-ring-red-5");
     expect(solidClass("huet-bg/text-100/[50%]")).toBe("huet-bg/text-50");
     expect(solidClass("huet-bg-20/50!")).toBe("huet-bg-10!");
     // The white ramp has one color per background, so its match is a neutral amount.

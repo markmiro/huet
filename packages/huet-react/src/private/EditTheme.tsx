@@ -1,5 +1,6 @@
 import React, { memo, useCallback, useRef, useState } from "react";
 import { checkTheme, colorModels, type ColorModel, type RecolorSettings, type Theme } from "huet";
+import { defaultFlare } from "huet/internal";
 
 import { useThemeConfigurator } from "../context";
 import BackgroundSlider from "./BackgroundSlider";
@@ -48,12 +49,15 @@ function PercentSetting({
   value,
   onChange,
   max = 1,
+  step = 1,
   allowOverMax,
 }: {
   label: string;
   value: number;
   onChange: (value: number) => void;
   max?: number;
+  /** In percentage points */
+  step?: number;
   /** Lets typed values go over `max`, shown in red */
   allowOverMax?: boolean;
 }) {
@@ -66,6 +70,7 @@ function PercentSetting({
           label={label}
           min={0}
           max={max * 100}
+          step={step}
           value={Math.min(value, max) * 100}
           onValueChange={(percent) => onChange(percent / 100)}
           invalid={isOver}
@@ -74,8 +79,9 @@ function PercentSetting({
           label={label}
           min={0}
           max={max * 100}
+          step={step}
           suffix="%"
-          value={Math.round(value * 100)}
+          value={Math.round((value * 100) / step) * step}
           onValueChange={(percent) => onChange(Math.max(0, percent) / 100)}
           allowOutOfRange={allowOverMax}
           invalid={isOver}
@@ -86,16 +92,18 @@ function PercentSetting({
 }
 
 /**
- * How the neutral ramp blends, and the theme's contrast. Both are easy to get
- * wrong, so they're tucked away, with a dot when either isn't the default.
- * Contrast goes up to 100% here; a theme already above that shows in red.
+ * How the neutral ramp blends, the theme's contrast, and the screen flare its
+ * amounts are spaced for. They're easy to get wrong, so they're tucked away,
+ * with a dot when any isn't the default. Contrast goes up to 100% here and
+ * flare to 10%; a theme already above that shows in red.
  */
 const BaseColorSettings = memo(function BaseColorSettings({
   colorModel = "oklab",
   contrast = 1,
+  flare = defaultFlare,
   edit,
-}: Pick<Theme, "colorModel" | "contrast"> & { edit: Edit }) {
-  const changed = Number(colorModel !== usualColorModel) + Number(contrast !== 1);
+}: Pick<Theme, "colorModel" | "contrast" | "flare"> & { edit: Edit }) {
+  const changed = Number(colorModel !== usualColorModel) + Number(contrast !== 1) + Number(flare !== defaultFlare);
   return (
     <SettingsPopover label="Blending and contrast" title="Blending and contrast" changed={changed}>
       <div className="hc:flex hc:flex-col hc:gap-[.25em]">
@@ -119,8 +127,24 @@ const BaseColorSettings = memo(function BaseColorSettings({
           Above 100%, contrast amounts reach full strength sooner, which can look harsh.
         </p>
       )}
+      <PercentSetting
+        label="Screen flare"
+        value={flare}
+        onChange={(next) => edit({ flare: Math.abs(next - defaultFlare) < 1e-9 ? undefined : next })}
+        max={0.1}
+        step={0.1}
+        allowOverMax
+      />
+      <p className="huet-text-60 hc:text-[.875em]">
+        Light a screen adds to every color, which hides small steps near black. More flare makes
+        amounts such as huet-bg-5 step further on dark backgrounds.
+      </p>
       {changed > 0 && (
-        <Button variant="outline" size="sm" onClick={() => edit({ colorModel: usualColorModel, contrast: undefined })}>
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => edit({ colorModel: usualColorModel, contrast: undefined, flare: undefined })}
+        >
           Reset to defaults
         </Button>
       )}
@@ -236,7 +260,7 @@ export default function EditTheme() {
       )}
       <Section
         title="Base colors"
-        actions={<BaseColorSettings colorModel={theme.colorModel} contrast={theme.contrast} edit={edit} />}
+        actions={<BaseColorSettings colorModel={theme.colorModel} contrast={theme.contrast} flare={theme.flare} edit={edit} />}
       >
         <BaseColors colors={theme.neutral} colorModel={theme.colorModel} onChange={editNeutral} />
         {refusedOn === theme.neutral && (
