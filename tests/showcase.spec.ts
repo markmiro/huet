@@ -30,6 +30,23 @@ const hexOf = (page: Page, selector: string, property: "backgroundColor" | "colo
       return "#" + [r, g, b].map((v) => v.toString(16).padStart(2, "0")).join("");
     }, property);
 
+for (const [mode, background, grays] of [
+  ["light", 1, { card: "#ffffff", muted: "#f4f4f4", sidebar: "#f9f9f9", "muted-foreground": "#737373" }],
+  ["dark", 0, { card: "#181818", muted: "#272727", sidebar: "#181818", "muted-foreground": "#a1a1a1" }],
+] as const) {
+  test(`Base keeps shadcn's own grays (${mode})`, async ({ page }) => {
+    // The adapter's amounts are picked to land on them, so they have to move when the spacing of amounts does.
+    await open(page, "/", themes.Base, background);
+    const painted = await page.evaluate(
+      (names) => names.map((name) => [name, document.documentElement.style.getPropertyValue(`--${name}`)]),
+      Object.keys(grays),
+    );
+    const level = (hex: string) => parseInt(hex.slice(1, 3), 16);
+    for (const [name, hex] of painted)
+      expect(Math.abs(level(hex) - level(grays[name as keyof typeof grays])), `--${name} ${hex}`).toBeLessThanOrEqual(1);
+  });
+}
+
 test("the home page fits every lead card on a 14-inch laptop screen", async ({ page }) => {
   // A 14-inch MacBook Pro's browser window, inside the menu bar and toolbar
   await page.setViewportSize({ width: 1512, height: 860 });
@@ -136,22 +153,5 @@ for (const [mode, background] of [["light", 1], ["dark", 0]] as const) {
         })
         .toBeGreaterThan(60);
     }
-  });
-}
-
-for (const [mode, background, grays] of [
-  ["light", 1, { card: "#ffffff", muted: "#f4f4f4", sidebar: "#f9f9f9", "muted-foreground": "#737373" }],
-  ["dark", 0, { card: "#181818", muted: "#272727", sidebar: "#181818", "muted-foreground": "#a1a1a1" }],
-] as const) {
-  test(`Base keeps shadcn's own grays (${mode})`, async ({ page }) => {
-    // The adapter's amounts are picked to land on them, so they have to move when the spacing of amounts does.
-    await open(page, "/", themes.Base, background);
-    const painted = await page.evaluate(
-      (names) => names.map((name) => [name, document.documentElement.style.getPropertyValue(`--${name}`)]),
-      Object.keys(grays),
-    );
-    const level = (hex: string) => parseInt(hex.slice(1, 3), 16);
-    for (const [name, hex] of painted)
-      expect(Math.abs(level(hex) - level(grays[name as keyof typeof grays])), `--${name} ${hex}`).toBeLessThanOrEqual(1);
   });
 }
