@@ -63,13 +63,17 @@ const pigments = [
   { value: 1, name: "Blue or green" },
 ];
 
-/** Where the light at a spot comes from: the parts of `Light`, in the order they're stacked. */
+/**
+ * Where the light at a spot comes from: the parts of `Light`, in the order
+ * they're stacked. Neighbors in that order are hues that stay apart for
+ * color-blind readers too: yellow and green side by side don't.
+ */
 const sources = [
   { key: "surface", name: "The surface's own light", swatch: "huet-bg-50" },
   { key: "pageGlare", name: "The rest of the page, scattered in the eye", swatch: "huet-bg-blue-100" },
   { key: "reflected", name: "The room, reflected off the glass", swatch: "huet-bg-yellow-100" },
-  { key: "roomGlare", name: "The room, scattered in the eye", swatch: "huet-bg-green-100" },
-  { key: "leak", name: "The panel's leak", swatch: "huet-bg-purple-100" },
+  { key: "roomGlare", name: "The room, scattered in the eye", swatch: "huet-bg-purple-100" },
+  { key: "leak", name: "The panel's leak", swatch: "huet-bg-green-100" },
 ] as const satisfies readonly { key: keyof Light; name: string; swatch: string }[];
 
 /** The room rows' columns, from the width where they fit side by side. */
@@ -346,7 +350,7 @@ export default function ViewingLight() {
               ))}
             </ul>
             <div role="table" aria-label="The detail in every room" className="mt-3 text-sm tabular-nums">
-              <div role="row" className={`huet-text-60 hidden pb-1 sm:grid ${roomColumns}`}>
+              <div role="row" className={`huet-text-60 hidden pr-1 pb-1 pl-3 sm:grid ${roomColumns}`}>
                 <span role="columnheader">Room</span>
                 <span role="columnheader">Light at the spot</span>
                 <span role="columnheader" className="text-right">
@@ -357,8 +361,9 @@ export default function ViewingLight() {
                 </span>
                 <span role="columnheader">Color that restores it</span>
               </div>
+              {/* The current room is marked with a bar, not a surface: a surface would shift the bars' colors away from the legend's. */}
               {rows.map((row) => (
-                <div key={row.name} role="row" className={`huet-border-20 grid grid-cols-2 items-center gap-y-1 border-t px-1 py-1.5 ${roomColumns} ${row.current ? "huet-bg-5 font-bold" : ""}`}>
+                <div key={row.name} role="row" className={`huet-border-20 grid grid-cols-2 items-center gap-y-1 border-t py-1.5 pr-1 pl-3 ${roomColumns} ${row.current ? "font-bold shadow-[inset_3px_0_0_currentColor]" : ""}`}>
                   <div role="cell" className="col-span-2 sm:col-span-1">
                     <span className="inline-block first-letter:uppercase">{row.name}</span>
                     <span className="huet-text-60 font-normal sm:block">

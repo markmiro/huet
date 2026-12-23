@@ -357,8 +357,8 @@ const kinds = { fill: [64, 32], text: [1.5, 8], line: [1, 200] } as const;
  * A theme doesn't know where on the page each of its surfaces is, so each
  * background is judged at one spot: `at`, or else a spot where the page is
  * about as light as that background, with the median stray light of such
- * spots. Give the scene the page being shown, such as
- * `uniformPage(luminance(background))` or `pageOfElement(document.body)`.
+ * spots. Give the scene the page being shown: `uniformPage` of the page
+ * background's relative luminance, or `pageOfElement(document.body)`.
  */
 export function compensator(scene: Scene, at?: { x: number; y: number }) {
   const model = viewing(scene);

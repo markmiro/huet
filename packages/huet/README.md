@@ -540,6 +540,26 @@ Rows marked with Shiki's `// [!code ++]` and `// [!code --]` notation (from `@sh
 
 React, Vue, Svelte, and Astro lifecycle examples are in [framework integration](https://github.com/markmiro/huet/blob/master/docs/frameworks.md). Portals and shadow roots require independent mounts. The DOM adapter runs only in a browser; SSR can write the page's colors with `themeCss` before mounting.
 
+## Viewing light (experimental)
+
+A color on a screen reaches the eye with other light on top of it: the room reflected off the glass, and the rest of the page and the room scattered inside the eye. That light shrinks the difference between a detail and what it's on, most of all for dark details near something bright, and for dark themes outdoors. `huet/viewing` models how much, and `mountTheme` and `themeCss` take a `viewing` option that moves a theme's colors apart to make up for it. Without the option, colors are exactly as the theme gives them.
+
+```js
+import { mountTheme } from "huet";
+import { compensator, macBookPro16, pageOfElement, rooms, typicalViewer } from "huet/viewing";
+
+const scene = {
+  display: { ...macBookPro16, white: 500 }, // the screen, and its white in cd/m²
+  room: rooms["outside, shade"],
+  viewer: typicalViewer,
+  page: pageOfElement(document.body), // what the screen shows
+};
+const page = mountTheme(document.body, theme, { background: 0, viewing: compensator(scene) });
+page.update(theme, { viewing: null }); // off again
+```
+
+`viewing(scene)` is the model itself: `light(color, x, y)` says where the light at a spot comes from, `visibility(detail)` counts the just-noticeable steps between a detail and its background, and `compensate(detail)` gives the color that restores them. A browser can't sense the room, so the page has to ask or assume. See [viewing light](https://github.com/markmiro/huet/blob/master/docs/viewing-light.md) for the equations, their sources, how big each effect is, and the limits. The example demos' Viewing Light page lets you change the room, the screen, the page and the eye.
+
 ## Compatibility and limits
 
 The first-pass `huet-surface-*`, `huet-muted`, `huet-focus`, and amount-free text/border classes remain supported so existing examples keep working. They use preset roles. They are not equivalent to the new explicit-amount classes. Prefer the new syntax for new projects; do not mix old and new classes for the same property. The [lab demo](https://markmiro.github.io/huet/lab.html) demonstrates those presets.
