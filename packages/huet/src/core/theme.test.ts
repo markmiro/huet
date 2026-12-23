@@ -328,7 +328,9 @@ describe("static classes and Tailwind", () => {
     // Close to amount × opacity, since amounts are equal steps in L*.
     expect(solidAmount(20, 50)).toBe(10);
     expect(solidAmount(100, 50)).toBe(50);
-    expect(solidAmount(60, 30)).toBe(20);
+    // 20 is closer on a white page, 10 on a black one, where amounts step further for screen flare.
+    expect(solidAmount(60, 30)).toBe(10);
+    expect(solidAmount(60, 30, undefined, { backgrounds: [1] })).toBe(20);
     expect(solidAmount(100, 90)).toBe(90);
     expect(solidAmount(100, 100)).toBe(100);
     expect(solidAmount(100, 0)).toBe(0);
