@@ -31,6 +31,7 @@
     "./core": "./src/core/index.ts",
     "./images": "./src/core/images.ts",
     "./media": "./src/core/media.ts",
+    "./viewing": "./src/viewing/index.ts",
     "./internal": "./src/internal.ts",
     "./tailwind-merge": "./src/tailwind-merge.ts",
     "./styles.css": "./src/core/styles.css",
@@ -63,6 +64,11 @@
         "types": "./dist/core/media.d.ts",
         "import": "./dist/media.js",
         "require": "./dist/media.cjs"
+      },
+      "./viewing": {
+        "types": "./dist/viewing/index.d.ts",
+        "import": "./dist/viewing.js",
+        "require": "./dist/viewing.cjs"
       },
       "./internal": {
         "types": "./dist/internal.d.ts",

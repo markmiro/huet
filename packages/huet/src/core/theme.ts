@@ -139,25 +139,74 @@ export function rampOptionsOf({ neutral, colorModel = "oklab" }: Theme) {
     : { neutral: { colors: neutral, colorModel } };
 }
 
+/**
+ * What a color is used for, as far as seeing it goes: a `fill` is an area,
+ * `text` is letter strokes and a `line` is a hairline.
+ */
+export type ViewingKind = "fill" | "text" | "line";
+/**
+ * Returns the color to show in place of `color` on `background`, so it's as
+ * visible where the page is viewed as it was meant to be. `compensator()` from
+ * `huet/viewing` makes one for a screen, a room and a page.
+ */
+export type ViewingAdjust = (color: string, background: string, kind: ViewingKind) => string;
+
 /** Where the page background sits on a theme's neutral ramp. */
 export interface BackgroundOptions {
   /** 0 is the dark end of the neutral ramp and 1 the light end. Defaults to 1. */
   background?: number;
+  /**
+   * Experimental. Adjusts every color but the page background for where the
+   * page is viewed: each one against the surface it sits on. Without it,
+   * colors are exactly as the theme gives them. See docs/viewing-light.md.
+   */
+  viewing?: ViewingAdjust | null;
 }
 
 /** A theme resolved against a background: the solver Huet renders with. */
-export function resolveTheme(theme: Theme, { background = 1 }: BackgroundOptions = {}) {
+export function resolveTheme(theme: Theme, { background = 1, viewing }: BackgroundOptions = {}) {
   checkTheme(theme);
   if (typeof background !== "number" || !(background >= 0 && background <= 1))
     throw new RangeError(
       `Huet: background must be a number from 0 (dark) to 1 (light), got ${JSON.stringify(background)}`,
     );
-  return createTheme({
+  const resolved = createTheme({
     ...rampOptionsOf(theme),
     colors: theme.colors,
     contrast: theme.contrast,
     signalLightness: theme.signalLightness,
     background,
+  });
+  return viewing ? seenThrough(resolved, viewing) : resolved;
+}
+
+const lineRoles: readonly string[] = ["border", "disabledBorder"];
+/**
+ * `theme`, with every color it gives adjusted for viewing against the surface
+ * it's on. Surfaces are adjusted against their parents, and what's inside
+ * them against the adjusted surface: the color that's on screen.
+ */
+function seenThrough(theme: ReturnType<typeof createTheme>, adjust: ViewingAdjust): ReturnType<typeof createTheme> {
+  const roles = (tokens: Readonly<Tokens>, background: string) =>
+    Object.freeze(Object.fromEntries(
+      Object.entries(tokens).map(([key, value]) => [
+        key,
+        key === "background" ? value : adjust(value, background, lineRoles.includes(key) ? "line" : "text"),
+      ]),
+    )) as Readonly<Tokens>;
+  return Object.freeze({
+    ...theme,
+    tokens: (bg = theme.background, adjacent = bg) => roles(theme.tokens(bg, adjacent), bg),
+    tokensOn: (bg: Surface, parent: Surface = bg) => roles(theme.tokensOn(bg, parent), bg.hex),
+    surface: (parent: string, amount: number | Hue) => adjust(theme.surface(parent, amount), parent, "fill"),
+    step(parent: Surface, amount: number, ramp?: Parameters<typeof theme.step>[2]): Surface {
+      const step = theme.step(parent, amount, ramp);
+      const hex = step.hex === parent.hex ? step.hex : adjust(step.hex, parent.hex, "fill");
+      if (hex === step.hex) return step;
+      const shown = theme.surfaceOf(hex);
+      // At full contrast a surface is its own reference. Below it, steps inside keep working from the unfaded color.
+      return { ...shown, full: step.full.hex === step.hex ? shown.full : step.full, origin: parent.origin };
+    },
   });
 }
 
