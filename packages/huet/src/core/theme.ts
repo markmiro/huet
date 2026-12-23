@@ -64,6 +64,14 @@ export interface Theme {
    */
   hueRamp?: HueRampSettings;
   /**
+   * Screen flare that explicit amounts such as `huet-bg-5` are spaced for,
+   * as a fraction of white's luminance, from 0 to 1. Defaults to 0.022.
+   * Screens add a little light to every color, which hides small steps near
+   * black; higher values take bigger steps on dark backgrounds to make up for
+   * it. 0 spaces amounts in plain CIE L*. Role colors aren't affected.
+   */
+  flare?: number;
+  /**
    * How images take on the theme. `strength` 0 keeps the originals and 1 (the
    * default) fully adopts the theme. `tint` (0–1, default 1) is how much a
    * tinted neutral ramp also tints saturated colors.
@@ -79,7 +87,7 @@ export interface RecolorSettings {
   tint?: number;
 }
 
-const themeKeys: readonly string[] = ["neutral", "colorModel", "colors", "contrast", "signalLightness", "hueRamp", "images", "svgs"];
+const themeKeys: readonly string[] = ["neutral", "colorModel", "colors", "contrast", "signalLightness", "hueRamp", "flare", "images", "svgs"];
 const legacyKeys = ["pallet", "ramps", "bgRamp", "bgRampValue", "contrastMultiplier"];
 const isColor = (value: unknown) => typeof value === "string" && chroma.valid(value);
 
@@ -123,6 +131,8 @@ export function checkTheme(value: unknown): asserts value is Theme {
   if (contrast !== undefined && !(typeof contrast === "number" && contrast >= 0 && contrast <= 2))
     fail(`contrast must be a number from 0 to 2, got ${JSON.stringify(contrast)}`);
   const fraction = (value: unknown) => typeof value === "number" && value >= 0 && value <= 1;
+  if (theme.flare !== undefined && !fraction(theme.flare))
+    fail(`flare must be a number from 0 to 1, got ${JSON.stringify(theme.flare)}`);
   const { signalLightness } = theme as Record<string, Record<string, unknown> | undefined>;
   if (signalLightness !== undefined) {
     const keys = Object.keys(signalLightness ?? {});
@@ -175,6 +185,7 @@ export function resolveTheme(theme: Theme, { background = 1 }: BackgroundOptions
     contrast: theme.contrast,
     signalLightness: theme.signalLightness,
     hueRamp: theme.hueRamp,
+    flare: theme.flare,
     background,
   });
 }
@@ -186,6 +197,8 @@ export interface ThemeOptions {
   signalLightness?: { onLight: number; onDark: number };
   /** Experimental: place hues on a ramp through each hue's own color. See `Theme`. */
   hueRamp?: HueRampSettings;
+  /** Screen flare explicit amounts are spaced for. See `Theme`. */
+  flare?: number;
   /** Ramp endpoints. These also bound neutral foreground colors. */
   dark?: string;
   light?: string;
@@ -370,7 +383,7 @@ export function createTheme(options: ThemeOptions = {}) {
   // The configurator resolves one theme on many backgrounds, and a page, its
   // images and the configurator each resolve the theme being edited, so they
   // all share one solver and its caches.
-  const key = JSON.stringify([colorModel, custom, stops, colors, options.contrast, options.signalLightness, options.hueRamp]);
+  const key = JSON.stringify([colorModel, custom, stops, colors, options.contrast, options.signalLightness, options.hueRamp, options.flare]);
   let solver = solvers.get(key);
   if (solver) solvers.delete(key);
   else {
@@ -669,6 +682,7 @@ function createSolver(
     contrast: options.contrast,
     signalLightness: options.signalLightness,
     hueRamp: options.hueRamp,
+    flare: options.flare,
   });
   /**
    * Role colors on `bg` (beside `parent`), as shown. They're chosen for

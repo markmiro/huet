@@ -1,6 +1,7 @@
 import { describe, dropFilter, filtersOver, liftFilter, reportStuck } from "./filters";
-import { recolorImage } from "./images";
-import { recolorer, type RecolorOptions, type Transform } from "./recolor";
+import { recolorImage } from "./raster";
+import { changesNothing, recolorer, type RecolorOptions, type Transform } from "./recolor";
+import { defaultSelectors } from "./selectors";
 import type { Theme } from "./theme";
 
 export interface MountSvgsOptions extends RecolorOptions {
@@ -127,10 +128,15 @@ interface Override {
   paints: Map<Written, Write>;
 }
 
+/** A theme that leaves SVGs as they are: one that maps no paint, and doesn't fade them. */
+const isOff = (theme: Theme, options: RecolorOptions) =>
+  changesNothing(theme, options, "svgs") && !((theme.contrast ?? 1) < 1);
+
 /**
  * Recolor matching inline SVGs under `root` into a theme, keeping them as
- * vectors, with the theme's `svgs` settings. At strength 0 they keep their
- * own paints. Solid fills, strokes, and gradient stops are mapped like image
+ * vectors, with the theme's `svgs` settings. A theme that changes nothing
+ * for them, at strength 0 or with the source's own ramps, leaves their own
+ * paints. Solid fills, strokes, and gradient stops are mapped like image
  * pixels, including SVG's implicit black fill; their alpha, `none`, paint
  * servers (`url(#…)`), and opacity are kept. Paints that use `currentColor`
  * or a CSS variable are left alone, since the page's CSS already themes them.
@@ -168,12 +174,12 @@ export function mountSvgs(
   theme: Theme,
   options: MountSvgsOptions = {},
 ) {
-  const { selector = "svg[data-huet-recolor], [data-huet-recolor] svg", ...recolor } = options;
+  const { selector = defaultSelectors.svgs, ...recolor } = options;
   let settings: RecolorOptions = recolor,
     target = theme,
     /** The mapping for each chain of folded filters, for the current theme. */
     maps = new Map<string, Transform>(),
-    off = theme.svgs?.strength === 0,
+    off = false,
     mapped = new Map<string, string>(),
     /** Recolored copies of rasters by filter chain and `href`, for the current theme: a URL, or a render in progress. */
     rasters = new Map<string, string | Promise<void>>(),
@@ -191,6 +197,7 @@ export function mountSvgs(
   const pending = new Set<Promise<void>>();
   // Check the settings now, so a bad theme throws here rather than at the first frame.
   recolorer(theme, settings, "svgs");
+  off = isOff(theme, settings);
   /** The SVGs recolored at the last flush. */
   let svgs = new Set<SVGElement>();
 
@@ -441,7 +448,7 @@ export function mountSvgs(
       recolorer(next, settings, "svgs");
       target = next;
       maps = new Map();
-      off = next.svgs?.strength === 0;
+      off = isOff(next, settings);
       mapped = new Map();
       rasters = new Map();
       schedule();

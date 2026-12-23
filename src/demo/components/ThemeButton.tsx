@@ -1,46 +1,26 @@
 import { useLayoutEffect, useRef } from "react";
 import { mountTheme } from "huet";
-import { mountIframes, mountImages, mountSvgs, mountVideos } from "huet/images";
+import { recolorMedia, type MediaHandle } from "huet/media";
 import { mountFonts } from "huet-emoji";
 import { EmbeddedThemeConfigurator } from "huet-react";
 import { setDemoTheme, themeApplied, themeName, useDemoTheme } from "./themeStore";
 import twemojiPalette from "../assets/fonts/twemoji-demo.palette.json";
 
 /**
- * Themes `#page` and recolors its `img[data-huet-recolor]`,
- * `svg[data-huet-recolor]`, `video[data-huet-recolor]`,
- * `iframe[data-huet-recolor]` and text set in Twemoji with the demo's theme.
- * Image strength 0 means image theming is off, so the original images,
- * videos and iframes show; `mountSvgs` handles SVG strength 0.
+ * Themes `#page` and recolors its marked images, SVGs, videos and iframes,
+ * and text set in Twemoji, with the demo's theme. A theme that changes no
+ * media, like Base or image strength 0, shows the originals.
  */
 function usePageTheme() {
   const { theme, background, themes } = useDemoTheme();
   const colors = useRef<ReturnType<typeof mountTheme>>(undefined);
-  const images = useRef<ReturnType<typeof mountImages>>(undefined);
-  const videos = useRef<ReturnType<typeof mountVideos>>(undefined);
-  const iframes = useRef<ReturnType<typeof mountIframes>>(undefined);
-  const svgs = useRef<ReturnType<typeof mountSvgs>>(undefined);
+  const media = useRef<MediaHandle>(undefined);
   const fonts = useRef<ReturnType<typeof mountFonts>>(undefined);
   useLayoutEffect(() => {
     const page = document.getElementById("page")!;
     if (colors.current) colors.current.update(theme, { background });
     else colors.current = mountTheme(page, theme, { background });
-    if (theme.images?.strength === 0) {
-      for (const mount of [images, videos, iframes]) {
-        mount.current?.destroy();
-        mount.current = undefined;
-      }
-    } else if (images.current) {
-      images.current.update(theme);
-      videos.current!.update(theme);
-      iframes.current!.update(theme);
-    } else {
-      images.current = mountImages(page, theme, { hoverOriginal: true });
-      videos.current = mountVideos(page, theme, { hoverOriginal: true });
-      iframes.current = mountIframes(page, theme, { hoverOriginal: true });
-    }
-    if (svgs.current) svgs.current.update(theme);
-    else svgs.current = mountSvgs(page, theme);
+    media.current = recolorMedia(page, theme);
     // Only the Images page has text in the emoji font. A new palette lays out
     // the text that could use it again, so other pages go without one. The
     // palette was read ahead of time, so emoji never show unthemed.
@@ -56,9 +36,7 @@ function usePageTheme() {
   useLayoutEffect(
     () => () => {
       colors.current?.destroy();
-      images.current?.destroy();
-      videos.current?.destroy();
-      iframes.current?.destroy();
+      media.current?.destroy();
       fonts.current?.destroy();
     },
     [],

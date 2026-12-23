@@ -1,11 +1,12 @@
-import { classVariable, parseClassToken, parseColorClass, stateKey, validateClasses, type ClassToken, type ColorClass, type Surface } from "./classes";
+import { classVariable, colorProperties, parseClassToken, parseColorClass, stateKey, type ClassToken, type ColorClass, type Surface } from "./classes";
 import { stepVariables } from "./css";
+import { validateClasses } from "./solid";
 import type { Surface as Background } from "./steps";
 import { resolveTheme, themeVariables, type BackgroundOptions, type ResolvedTheme, type Theme } from "./theme";
 const selector = '[class*="huet-"]';
 const mounted = new WeakSet<HTMLElement>();
 const owners = new WeakMap<HTMLElement, () => void>();
-const markerNames = ["data-huet-color-bg", "data-huet-color-text", "data-huet-color-border", "data-huet-color-outline", "data-huet-state"];
+const markerNames = [...colorProperties.map((x) => `data-huet-color-${x}`), "data-huet-state"];
 interface Pending { values: Record<string, string>; markers: Set<string> }
 /** An element whose background changes with Tailwind variants. State 0 is its resting background. */
 interface Dim { el: HTMLElement; keys: number[] }
@@ -35,8 +36,12 @@ function parse(value: string): Parsed {
     const names = [...new Set(value.split(/\s+/).filter(Boolean))].map(parseClassToken);
     const backgrounds = names.filter((x) => x.base.startsWith("huet-surface-") || parseColorClass(x.base)?.property === "bg");
     const rest = backgrounds.find((x) => !x.variants)?.base;
-    const states = [rest, ...new Set(backgrounds.filter((x) => x.variants && x.base !== rest).map((x) => x.base))];
-    const errors = validateClasses(value);
+    // Only amount classes take variants. Production builds don't check, so a variant on another class is left out.
+    const states = [rest, ...new Set(backgrounds.filter((x) => x.variants && x.base !== rest && parseColorClass(x.base)).map((x) => x.base))];
+    // Class lists are source code, so development builds and `huet check` check them.
+    // Bundlers replace process.env.NODE_ENV, which drops the checks and their messages
+    // from production builds. There, a class Huet can't read paints nothing.
+    const errors = process.env.NODE_ENV === "production" ? [] : validateClasses(value);
     parsed = {
       errors,
       surface: backgrounds.length > 0,
@@ -313,13 +318,21 @@ export function mountTheme(root: HTMLElement, initialTheme: Theme, options: Back
         const value = entry.values[classVariable(base)] ??= from.dims.length
           ? fold(from.dims, from.bg.map((x) => colorOn(x, base, spec)), el)
           : colorOn(from.bg[0], base, spec);
+        // A ring's offset gap (ring-offset-2) is painted in the background the ring is
+        // measured against, so it blends in. For bg/ring, that's --huet-background.
+        if (spec.property === "ring" && !spec.ownBackground)
+          entry.values["--huet-parent-background"] ??= fold(parent.dims, parent.bg.map((x) => x.hex), el);
         // Without Tailwind, styles.css reads the class without variants from a fixed name.
         if (!variants) {
           entry.values[`--huet-relative-${spec.property}`] = value;
+          if (spec.property === "ring")
+            entry.values["--huet-relative-ring-offset"] = spec.ownBackground ? "var(--huet-background)" : "var(--huet-parent-background)";
           entry.markers.add(`data-huet-color-${spec.property}`);
         }
       }
     });
+    // huet-scrim overlays read the theme's darkest color from the root.
+    target(root).values["--huet-scrim"] = theme.dark;
     root.removeAttribute("data-huet-error");
     for (const [el, entry] of pending) writeValues(el, entry, reused);
     for (const el of originals.keys()) if (!pending.has(el)) restore(el);

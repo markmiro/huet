@@ -1,15 +1,17 @@
 import type { Theme } from "./theme";
 
+/** The Base preset on its own, so code that needs only it doesn't bundle the others. */
+export const base = {
+  neutral: ["#000000", "#ffffff"],
+  colorModel: "lab",
+  colors: { red: "#d14457", yellow: "#9d6f00", green: "#298830", blue: "#0082dc", purple: "#a359b9" },
+} satisfies Theme;
 /**
  * Huet's preset themes, by name. Each one renders on any background, so
  * there's no separate dark variant: pass `background: 0` for dark mode.
  */
 export const themes = {
-  "Base": {
-    neutral: ["#000000", "#ffffff"],
-    colorModel: "lab",
-    colors: { red: "#d14457", yellow: "#9d6f00", green: "#298830", blue: "#0082dc", purple: "#a359b9" },
-  },
+  "Base": base,
   "Radioactive": {
     neutral: ["#69707f", "#c1ff00"],
     colorModel: "lab",

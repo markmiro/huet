@@ -156,24 +156,26 @@ function roleColors(theme: ResolvedTheme) {
   // Match the configurator: primary and foreground use the full contrast range.
   const foreground = theme.step(theme.root, 100).hex
   const isDark = isDarkTheme(theme)
+  // The amounts here land on shadcn's own grays on Base, with amounts spaced
+  // for the default screen flare. A theme's own `flare` moves them.
   // shadcn's dark page is near-black; its light page is the ramp endpoint.
-  const background = isDark ? theme.step(theme.root, 2.75).hex : tokens.background
+  const background = isDark ? theme.step(theme.root, 1.75).hex : tokens.background
   const page = theme.surfaceOf(background)
   // Steps, not theme.surface(): its readability nudge jumps far off mid-tone pages.
   const fill = (amount: Parameters<typeof theme.surface>[1]) =>
     typeof amount === "number" ? theme.step(page, amount).hex : theme.surface(background, amount)
   const ink = (surface: string) => theme.surface(surface, 100)
 
-  const card = fill(isDark ? 5 : 0)
-  const mutedForeground = mutedText(theme, isDark ? 66 : 51.5, card, foreground)
-  const muted = fill(isDark ? 13 : 3.5)
-  const accent = fill(isDark ? 25 : 3.5)
+  const card = fill(isDark ? 2.75 : 0)
+  const mutedForeground = mutedText(theme, isDark ? 60.75 : 58.75, card, foreground)
+  const muted = fill(isDark ? 7.5 : 4.25)
+  const accent = fill(isDark ? 17.5 : 4.25)
   const secondary = muted
-  const sidebar = fill(isDark ? 5 : 1.75)
-  const surface = fill(isDark ? 5 : 2.3)
+  const sidebar = fill(isDark ? 2.75 : 2.25)
+  const surface = fill(isDark ? 2.75 : 2.5)
   const border = isDark
     ? `color-mix(in srgb, ${theme.ramp(1)} 10%, transparent)`
-    : fill(9)
+    : fill(10.25)
   const themedRing = ring ? theme.ramp(clamp01(ring.l)) : tokens.border
 
   const vars: Record<string, string> = {
@@ -204,7 +206,7 @@ function roleColors(theme: ResolvedTheme) {
     "--surface-foreground": foreground,
     "--code": surface,
     "--code-foreground": foreground,
-    "--code-highlight": fill(isDark ? 13 : 4.6),
+    "--code-highlight": fill(isDark ? 7.5 : 5),
     "--code-number": mutedForeground,
     "--selection": foreground,
     "--selection-foreground": background,
