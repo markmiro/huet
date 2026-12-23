@@ -1,6 +1,7 @@
 import { describe, dropFilter, filtersOver, liftFilter, reportStuck } from "./filters";
-import { recolorImage } from "./images";
-import { recolorer, type RecolorOptions, type Transform } from "./recolor";
+import { recolorImage } from "./raster";
+import { changesNothing, recolorer, type RecolorOptions, type Transform } from "./recolor";
+import { defaultSelectors } from "./selectors";
 import type { Theme } from "./theme";
 
 export interface MountSvgsOptions extends RecolorOptions {
@@ -106,8 +107,11 @@ function parseColor(value: string): Rgba | null {
 /** Where an element's paint comes from: what wins the cascade, or nothing when it inherits. */
 type Source = "style" | "rule" | "attribute" | "";
 
-/** What a mount writes: paints, and a raster `<image>`'s recolored `href` or its `visibility` while that renders. */
-type Written = Paint | "href" | "visibility";
+/**
+ * What a mount writes: paints, a raster `<image>`'s recolored `href` or its
+ * `visibility` while that renders, and the `opacity` contrast fades an SVG by.
+ */
+type Written = Paint | "href" | "visibility" | "opacity";
 
 interface Write {
   /** The presentation attribute, or the inline style when CSS outranks it. */
@@ -124,10 +128,15 @@ interface Override {
   paints: Map<Written, Write>;
 }
 
+/** A theme that leaves SVGs as they are: one that maps no paint, and doesn't fade them. */
+const isOff = (theme: Theme, options: RecolorOptions) =>
+  changesNothing(theme, options, "svgs") && !((theme.contrast ?? 1) < 1);
+
 /**
  * Recolor matching inline SVGs under `root` into a theme, keeping them as
- * vectors, with the theme's `svgs` settings. At strength 0 they keep their
- * own paints. Solid fills, strokes, and gradient stops are mapped like image
+ * vectors, with the theme's `svgs` settings. A theme that changes nothing
+ * for them, at strength 0 or with the source's own ramps, leaves their own
+ * paints. Solid fills, strokes, and gradient stops are mapped like image
  * pixels, including SVG's implicit black fill; their alpha, `none`, paint
  * servers (`url(#…)`), and opacity are kept. Paints that use `currentColor`
  * or a CSS variable are left alone, since the page's CSS already themes them.
@@ -155,18 +164,22 @@ interface Override {
  * otherwise wash out the theme. So are filters on ancestors that wrap only
  * recolored SVGs. A color filter on an ancestor that also shows other content
  * can't be lifted, so it's reported as an error, once per SVG.
+ *
+ * A theme `contrast` below 1 fades each recolored SVG toward what's behind
+ * it, as it fades the page's colors, by scaling its `opacity`, so at 0 it's
+ * gone.
  */
 export function mountSvgs(
   root: ParentNode & Node,
   theme: Theme,
   options: MountSvgsOptions = {},
 ) {
-  const { selector = "svg[data-huet-recolor], [data-huet-recolor] svg", ...recolor } = options;
+  const { selector = defaultSelectors.svgs, ...recolor } = options;
   let settings: RecolorOptions = recolor,
     target = theme,
     /** The mapping for each chain of folded filters, for the current theme. */
     maps = new Map<string, Transform>(),
-    off = theme.svgs?.strength === 0,
+    off = false,
     mapped = new Map<string, string>(),
     /** Recolored copies of rasters by filter chain and `href`, for the current theme: a URL, or a render in progress. */
     rasters = new Map<string, string | Promise<void>>(),
@@ -184,6 +197,7 @@ export function mountSvgs(
   const pending = new Set<Promise<void>>();
   // Check the settings now, so a bad theme throws here rather than at the first frame.
   recolorer(theme, settings, "svgs");
+  off = isOff(theme, settings);
   /** The SVGs recolored at the last flush. */
   let svgs = new Set<SVGElement>();
 
@@ -280,12 +294,18 @@ export function mountSvgs(
     // Read every original before writing, since a mapped parent changes what its children compute.
     const writes: [SVGElement, Paint, Rgba, Source, boolean, string][] = [];
     const images: [SVGImageElement, string][] = [];
+    const fades: [SVGElement, number][] = [];
+    const contrast = target.contrast ?? 1;
     const seen = new Set<Element>();
     const folded = new Map<Element, string>();
     for (const svg of svgs) {
       const filters = filtersOver(svg, (el) => svgs.has(el as SVGElement));
       reportStuck(reported, svg, filters.stuck);
       for (const { el, filter } of filters.folded) folded.set(el, filter);
+      // An SVG inside another recolored one fades with it.
+      let outer: Element | null = svg.parentElement;
+      while (outer && !(outer instanceof SVGElement && svgs.has(outer))) outer = outer.parentElement;
+      if (contrast < 1 && !outer) fades.push([svg, Number(getComputedStyle(svg).opacity) * contrast]);
       // Only rules that match something in this SVG can apply inside it.
       const rules = allRules.filter(
         ({ selector }) => matches(svg, selector) || svg.querySelector(selector) !== null,
@@ -345,6 +365,12 @@ export function mountSvgs(
         shown.set(el, { href, url });
         setAttribute(el, "href", url);
       } else setAttribute(el, "visibility", "hidden");
+    }
+    for (const [el, opacity] of fades) {
+      const original = el.style.getPropertyValue("opacity");
+      const priority = el.style.getPropertyPriority("opacity");
+      el.style.setProperty("opacity", String(opacity), "important");
+      overrideOf(el).paints.set("opacity", { via: "style", value: original || null, priority, written: el.style.getPropertyValue("opacity") });
     }
     for (const [el, filter] of folded) {
       liftFilter(el, holder, filter);
@@ -408,7 +434,8 @@ export function mountSvgs(
     return false;
   };
   const observer = new MutationObserver((records) => {
-    if (records.some(relevant)) schedule();
+    // A theme update writes to most of the page, and has already asked for the next frame.
+    if (frame === undefined && records.some(relevant)) schedule();
   });
   observer.observe(root, { subtree: true, childList: true, attributes: true });
   flush();
@@ -421,7 +448,7 @@ export function mountSvgs(
       recolorer(next, settings, "svgs");
       target = next;
       maps = new Map();
-      off = next.svgs?.strength === 0;
+      off = isOff(next, settings);
       mapped = new Map();
       rasters = new Map();
       schedule();

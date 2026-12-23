@@ -1,5 +1,5 @@
 import { isEqual } from "lodash-es";
-import React, { useEffect, useMemo, useRef } from "react";
+import React, { useCallback, useEffect, useMemo, useRef } from "react";
 import { themes as presets, type Theme } from "huet";
 import { resolveTheme } from "huet/internal";
 
@@ -31,7 +31,30 @@ export interface ThemeConfiguratorProps {
   background?: number;
   /** Called when someone picks a background in the configurator. Leave it out to hide the picker. */
   onBackgroundChange?: (background: number) => void;
+  /**
+   * Your page's own colors by name, such as a brand accent or a chart
+   * palette. Edit Theme shows them in a row of swatches under the hues. Place
+   * them on the theme yourself, for example on `rampThrough` from
+   * `huet/internal`.
+   */
+  pageColors?: Readonly<Record<string, PageColor>>;
+  /**
+   * Called when someone edits one of `pageColors`, with its new colors, or
+   * with `undefined` to go back to the page's own. Leave it out to show them
+   * without editing.
+   */
+  onPageColorChange?: (name: string, colors: string[] | undefined) => void;
 }
+
+/** One of a page's own colors: a single color, or a palette such as a chart's. */
+export interface PageColor {
+  /** The colors in use. */
+  colors: readonly string[];
+  /** The page's own colors, when `colors` is an edit of them. Default goes back to these. */
+  own?: readonly string[];
+}
+
+const noPageColors = Object.freeze({});
 
 /** `base`, or `base 2`, `base 3`, … whichever isn't in `themes` yet. */
 function freeName(themes: Readonly<Record<string, Theme>>, base: string) {
@@ -48,12 +71,15 @@ export function ConfiguratorRoot({
   onThemesChange,
   background = 1,
   onBackgroundChange,
+  pageColors = noPageColors,
+  onPageColorChange,
   children,
 }: ThemeConfiguratorProps & { children?: React.ReactNode }) {
   const onChangeRef = useRef(onChange);
   onChangeRef.current = onChange;
-  const callbacks = useRef({ onThemesChange, onBackgroundChange });
-  callbacks.current = { onThemesChange, onBackgroundChange };
+  const callbacks = useRef({ onThemesChange, onBackgroundChange, onPageColorChange });
+  callbacks.current = { onThemesChange, onBackgroundChange, onPageColorChange };
+  const canEditPageColors = onPageColorChange !== undefined;
   const canEditList = onThemesChange !== undefined;
   const canSetBackground = onBackgroundChange !== undefined;
   const name = useMemo(
@@ -67,22 +93,36 @@ export function ConfiguratorRoot({
     if (name !== undefined) setLastPicked(name);
   }, [name, setLastPicked]);
   const editedFrom = name === undefined && lastPicked in themes ? lastPicked : undefined;
+  // The same functions from one edit to the next, so the parts of the panel
+  // that an edit doesn't change can skip rendering while a color is dragged.
+  const setTheme = useCallback((theme: Theme) => onChangeRef.current(theme), []);
+  const setPageColor = useMemo(
+    () =>
+      canEditPageColors
+        ? (name: string, colors: string[] | undefined) => callbacks.current.onPageColorChange?.(name, colors)
+        : undefined,
+    [canEditPageColors],
+  );
+  const setBackground = useMemo(
+    () => (canSetBackground ? (next: number) => callbacks.current.onBackgroundChange?.(next) : undefined),
+    [canSetBackground],
+  );
   const state = useMemo(
     () => ({
       theme: value,
       // Throws a descriptive error for an invalid theme, which the boundary shows
       resolved: resolveTheme(value, { background }),
-      setTheme: (theme: Theme) => onChangeRef.current(theme),
+      setTheme,
       themes,
       background,
+      pageColors,
+      setPageColor,
       name,
       editedFrom,
       reset: () => {
         if (editedFrom !== undefined) onChangeRef.current(themes[editedFrom]);
       },
-      setBackground: canSetBackground
-        ? (next: number) => callbacks.current.onBackgroundChange?.(next)
-        : undefined,
+      setBackground,
       list: canEditList
         ? {
             saveAsNew: () => {
@@ -123,7 +163,7 @@ export function ConfiguratorRoot({
           }
         : undefined,
     }),
-    [value, themes, background, name, editedFrom, canEditList, canSetBackground, setLastPicked],
+    [value, themes, background, pageColors, setTheme, setPageColor, name, editedFrom, canEditList, setBackground, setLastPicked],
   );
   return (
     <ThemeConfiguratorContext.Provider value={state}>{children}</ThemeConfiguratorContext.Provider>

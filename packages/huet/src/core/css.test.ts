@@ -16,6 +16,8 @@ describe("themeCss", () => {
     expect(css).toContain(`--huet-background: ${resolved.background};`);
     expect(css).toContain(`--huet-foreground: ${resolved.tokens().foreground};`);
     expect(css).toContain(`--huet-60: ${resolved.step(resolved.root, 60).hex};`);
+    expect(css).toContain(`--huet-disabled: ${resolved.tokens().disabled};`);
+    expect(css).toContain(`--huet-disabled-border: ${resolved.tokens().disabledBorder};`);
     expect(themeCss(base)).toMatch(/^:root \{\n {2}color-scheme: light;\n {2}--huet-background: #ffffff;/);
   });
 
@@ -58,7 +60,7 @@ describe("themeCss", () => {
     document.body.append(root);
     const mount = mountTheme(root, themes.Astro, { background: 0.25 });
     const css = themeCss(themes.Astro, { background: 0.25 });
-    for (const name of ["--huet-background", "--huet-muted", "--huet-red", "--huet-20", "--huet-100"]) {
+    for (const name of ["--huet-background", "--huet-muted", "--huet-red", "--huet-20", "--huet-100", "--huet-scrim"]) {
       const value = root.style.getPropertyValue(name);
       expect(value).not.toBe("");
       expect(css).toContain(`${name}: ${value};`);
