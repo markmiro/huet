@@ -1,6 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 
-import { contrast } from "../packages/huet/src/core/color";
+import { contrast, lightness } from "../packages/huet/src/core/color";
 import { themes } from "../packages/huet/src/core/themes";
 import type { Theme } from "../packages/huet/src/core/theme";
 
@@ -45,6 +45,15 @@ test("the home page fits every lead card on a 14-inch laptop screen", async ({ p
     expect(box.y + box.height, selector).toBeLessThan(860);
   }
 });
+
+for (const [name, background, least] of [["Radioactive", 1, 0.035], ["Radioactive", 0, 0.05], ["Paperback", 1, 0.035], ["Blueprint", 0, 0.065]] as const) {
+  test(`muted fills show on the card on narrow themes (${name}, ${background ? "light" : "dark"})`, async ({ page }) => {
+    await open(page, "/", themes[name], background);
+    const [card, muted] = await page.evaluate(() =>
+      ["--card", "--muted"].map((name) => document.documentElement.style.getPropertyValue(name)));
+    expect(Math.abs(lightness(card) - lightness(muted)), `${muted} on ${card}`).toBeGreaterThan(least);
+  });
+}
 
 test("the side nav moves between the overview and the shadcn integration", async ({ page }) => {
   await open(page, "/", themes.Base, 1);

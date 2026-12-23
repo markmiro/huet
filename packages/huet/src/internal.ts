@@ -16,3 +16,5 @@ export { contrast } from "./core/color";
 export type { ResolvedTheme } from "./core/theme";
 export { fade } from "./core/steps";
 export type { StepRamp, Surface } from "./core/steps";
+/** CIE L*, 0 to 1. */
+export { lightness } from "./core/color";
