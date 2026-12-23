@@ -60,15 +60,15 @@ export function lightness(hex: string): number {
   Screens never show true black: room light and the panel's own leakage add
   a little light to every color. Near white that's lost in the color's own
   light, but near black it swamps small differences, so `#111` on `#000`
-  barely shows while `#eee` on `#fff` does. APCA models the same flare with
-  its soft clamp, which starts at 0.022 of white's luminance (see `apcaY`).
+  barely shows while `#eee` on `#fff` does. The default, 0.022 of white's
+  luminance, is where APCA's soft clamp near black starts.
 */
 export const defaultFlare = 0.022;
 /**
- * L* (0–1) as seen on a screen: L* of the color's luminance plus `flare` (a
- * fraction of white's luminance, 2.2% by default), rescaled so white stays 1.
- * Equal steps of it look about equally far apart on light and dark
- * backgrounds, where plain L* steps (flare 0) fade out near black.
+ * L* (0–1) as seen with `flare` (a fraction of white's luminance) added to the
+ * color's luminance, rescaled so white stays 1. Equal steps of it look about
+ * equally far apart on light and dark backgrounds, where plain L* steps fade
+ * out near black. A flare of 0 is plain L*.
  */
 export function flaredLightness(hex: string, flare = defaultFlare): number {
   const y = toOklab(hex)[0] ** 3;

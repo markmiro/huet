@@ -52,10 +52,10 @@ const shadeOfHex = (hex: string) => shadeOf(chroma(hex).lab());
  * L* steps are too small to see there on a real screen. With flare, equal
  * strength steps look about equally far apart on either polarity.
  */
-function mixSignal(background: string, target: string, amount: number, flare: number) {
+function mixSignal(background: string, target: string, amount: number, lightness: (hex: string) => number) {
   if (amount === 0) return background;
   if (amount === 1) return target;
-  const bgL = flaredLightness(background, flare), endL = flaredLightness(target, flare);
+  const bgL = lightness(background), endL = lightness(target);
   if (Math.abs(endL - bgL) < 1e-10) return mix(background, target, amount);
   const lighter = endL > bgL;
   const desired = bgL + (endL - bgL) * amount;
@@ -65,7 +65,7 @@ function mixSignal(background: string, target: string, amount: number, flare: nu
   for (let i = 0; i < 18; i++) {
     const middle = (low + high) / 2;
     const color = mix(background, target, middle);
-    const value = flaredLightness(color, flare);
+    const value = lightness(color);
     const distance = Math.abs(value - desired);
     if (distance < error) { best = color; error = distance; }
     if (lighter ? value < desired : value > desired) low = middle;
@@ -98,13 +98,11 @@ export interface StepOptions {
   contrast?: number;
   /** Where hue steps aim on light and dark backgrounds. */
   signalLightness?: { onLight: number; onDark: number };
-  /** Screen flare that amounts are spaced for, from 0 to 1. See `flaredLightness`. */
+  /** Screen flare that amounts are spaced for, as a fraction of white's luminance. See `flaredLightness`. */
   flare?: number;
 }
 
-export function stepper({
-  neutral, colorModel, colors, contrast = 1, signalLightness = defaultSignalLightness, flare = defaultFlare,
-}: StepOptions) {
+export function stepper({ neutral, colorModel, colors, contrast = 1, signalLightness = defaultSignalLightness, flare = defaultFlare }: StepOptions) {
   if (!Number.isFinite(contrast) || contrast < 0 || contrast > 2)
     throw new RangeError("contrast must be between 0 and 2");
   if (!Number.isFinite(flare) || flare < 0 || flare > 1)
@@ -239,7 +237,7 @@ export function stepper({
       target = fromOklab([targetL, a, b]);
     }
     if (!onSide(target)) target = parent.hex;
-    let hex = mixSignal(parent.hex, target, amount, flare);
+    let hex = mixSignal(parent.hex, target, amount, lightness);
     if (!onSide(hex)) hex = parent.hex;
     return shadeOfHex(hex);
   };

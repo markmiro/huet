@@ -256,9 +256,47 @@ describe("explicit contrast classes", () => {
     for (const name of ["muted", "border"]) expect(new Set(token(name).match(/[\da-f]{2}/g)).size, name).toBe(3);
     mount.destroy();
   });
+  it("colors rings against the background around them, with an offset gap in that background", () => {
+    const root = document.createElement("div");
+    root.innerHTML = `<section class="huet-bg-20">
+      <button class="huet-bg-blue-30 huet-ring-60 focus-visible:huet-ring-red-80">Save</button>
+      <input class="huet-bg-10 huet-bg/ring-40">
+    </section>`;
+    const theme = resolveTheme(base);
+    const mount = mountTheme(root, base);
+    const section = theme.step(theme.root, 20);
+    const button = root.querySelector("button")!, input = root.querySelector("input")!;
+    expect(button.style.getPropertyValue("--huet-relative-ring")).toBe(theme.step(section, 60).hex);
+    expect(button.style.getPropertyValue("--huet-ring-red-80")).toBe(theme.step(section, 80, "red").hex);
+    // The gap (ring-offset-2) matches the section the button sits on, not the button.
+    expect(button.style.getPropertyValue("--huet-parent-background")).toBe(section.hex);
+    expect(button.style.getPropertyValue("--huet-relative-ring-offset")).toBe("var(--huet-parent-background)");
+    expect(button.hasAttribute("data-huet-color-ring")).toBe(true);
+    // bg/ring is for ring-inset: measured against the input's own background, and so is its gap.
+    expect(input.style.getPropertyValue("--huet-relative-ring")).toBe(theme.step(theme.step(section, 10), 40).hex);
+    expect(input.style.getPropertyValue("--huet-relative-ring-offset")).toBe("var(--huet-background)");
+    expect(input.style.getPropertyValue("--huet-parent-background")).toBe("");
+    mount.destroy();
+    expect(button.hasAttribute("data-huet-color-ring")).toBe(false);
+    expect(button.style.getPropertyValue("--huet-parent-background")).toBe("");
+  });
+  it("writes the theme's darkest color for scrims, which aren't tracked as backgrounds", () => {
+    const root = document.createElement("div");
+    root.innerHTML = `<div class="huet-bg-blue-20"><div class="huet-scrim/50"><p class="huet-text-60">Inside</p></div></div>`;
+    const theme = resolveTheme(base);
+    const mount = mountTheme(root, base);
+    expect(root.style.getPropertyValue("--huet-scrim")).toBe(theme.dark);
+    const scrim = root.querySelector<HTMLElement>(".huet-scrim\\/50")!;
+    expect(scrim.hasAttribute("data-huet-color-bg")).toBe(false);
+    // Text inside a scrim is solved against the background under it.
+    expect(root.querySelector("p")!.style.getPropertyValue("--huet-relative-text"))
+      .toBe(theme.step(theme.step(theme.root, 20, "blue"), 60).hex);
+    mount.destroy();
+    expect(root.style.getPropertyValue("--huet-scrim")).toBe("");
+  });
   it("colors SVG elements", () => {
     const root = document.createElement("div");
-    root.innerHTML = '<svg><rect class="huet-text-red-100" fill="currentColor"></rect></svg>';
+    root.innerHTML = '<svg><rect class="huet-text-red-100" fill="currentColor"></rect><path class="huet-fill-60 huet-stroke-blue-80"></path></svg>';
     document.body.append(root);
     const theme = resolveTheme(base);
     const mount = mountTheme(root, base);
@@ -266,6 +304,10 @@ describe("explicit contrast classes", () => {
     expect(rect.style.getPropertyValue("--huet-relative-text")).toBe(
       theme.step(theme.root, 100, "red").hex,
     );
+    const path = root.querySelector("path")!;
+    expect(path.style.getPropertyValue("--huet-relative-fill")).toBe(theme.step(theme.root, 60).hex);
+    expect(path.style.getPropertyValue("--huet-relative-stroke")).toBe(theme.step(theme.root, 80, "blue").hex);
+    expect(path.hasAttribute("data-huet-color-fill") && path.hasAttribute("data-huet-color-stroke")).toBe(true);
     mount.destroy();
     root.remove();
   });
@@ -369,5 +411,38 @@ describe("Tailwind variants", () => {
     expect(() => mountTheme(root, base)).toThrow("Too many background states");
     root.innerHTML = Array(4).fill(`<div class="${states}">`).join("") + "</div>".repeat(4);
     mountTheme(root, base).destroy();
+  });
+});
+
+describe("production builds", () => {
+  it("skips class checks, so a class Huet can't read paints nothing instead of throwing", () => {
+    const invalid = [
+      "huet-text-blu", "huet-surface-49", "hover:huet-surface-25", "hover:huet-muted", "huet-bg-25",
+      "huet-bg-20/50", "huet-bg-10 huet-bg-30", "huet-text-60 huet-bg/text-100", "[&>li]:huet-bg-20",
+      "hover::huet-bg-20", "focus-visible:huet-focus", "huet-scrim/37", "dark:huet-scrim/80", "huet-ring-30/[.5]",
+    ];
+    const build = (classes: string) => {
+      const root = document.createElement("div");
+      document.body.append(root);
+      root.innerHTML = `<section class="huet-bg-10 ${classes}"><p class="huet-text-60">text</p></section>`;
+      return root;
+    };
+    for (const classes of invalid) expect(() => mountTheme(build(classes), base), classes).toThrow();
+    const before = process.env.NODE_ENV;
+    process.env.NODE_ENV = "production";
+    try {
+      for (const classes of invalid) {
+        // A trailing class keeps these lists apart from the ones parsed above.
+        const root = build(classes + " production");
+        expect(() => mountTheme(root, base).destroy(), classes).not.toThrow();
+        expect(root.hasAttribute("data-huet-error"), classes).toBe(false);
+      }
+      const root = build("production");
+      mountTheme(root, base);
+      expect(root.querySelector("p")!.style.getPropertyValue("--huet-relative-text")).toBe(
+        resolveTheme(base).step(resolveTheme(base).step(resolveTheme(base).root, 10), 60).hex);
+    } finally {
+      process.env.NODE_ENV = before;
+    }
   });
 });

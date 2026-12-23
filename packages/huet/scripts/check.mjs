@@ -15,9 +15,11 @@ for (const file of files) {
     const source = await readFile(file, "utf8");
     // Variants include named groups (group-hover/card:) and brackets ([&>svg]:).
     // Important may come first or last: !huet-bg-20, huet-bg-20!.
-    // Tailwind backgrounds painting Huet colors are checked too: bg-huet-blue, bg-(--huet-blue).
+    // Tailwind backgrounds painting Huet colors are checked too: bg-huet-blue, bg-(--huet-blue),
+    // and translucent black, which huet/tailwind.css removes: bg-black/50 (use huet-scrim/50).
+    // Opacity modifiers may be arbitrary: huet-ring-60/[40%].
     for (const match of source.matchAll(
-      /(?<![\w-])(?:(?:[\w*-]*\[[^\]\s"'`]*\]|[\w*-]+)(?:\/[\w-]+)?:)*!?(?:(?:bg-)?huet-[\w/.[\]-]+|bg-\((?:color:)?--huet-[\w-]+\)[\w/.[\]-]*|bg-\[(?:color:)?var\(--huet-[\w-]+\)\][\w/.[\]-]*)!?(?:\$\{)?/g,
+      /(?<![\w-])(?:(?:[\w*-]*\[[^\]\s"'`]*\]|[\w*-]+)(?:\/[\w-]+)?:)*!?(?:(?:bg-)?huet-[\w/.%[\]-]+|bg-\((?:color:)?--huet-[\w-]+\)[\w/.%[\]-]*|bg-\[(?:color:)?var\(--huet-[\w-]+\)\][\w/.%[\]-]*|bg-black\/[\w.%[\]-]+)!?(?:\$\{)?/g,
     )) {
       const errors = match[0].endsWith("${")
         ? [`Dynamic Huet class: ${match[0]}`]

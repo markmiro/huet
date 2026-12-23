@@ -144,7 +144,7 @@ The Forms page's "On other surfaces" section, with minimal styling on:
 
 Equal L\* steps looked even on paper but not on screens in dark mode. On Base, the YouTube demo's `huet-bg-5` pills were `#111111` on black, against `#f0f0f0` on white: both 5 L\* from the page, but the dark ones were barely distinguishable. Screens never show true black: room light and the panel's own leakage add light to every color. Near white that's lost in the color's own light; near black it swamps small differences. APCA builds this in with its soft clamp, which is why those dark fills measure Lc 0.
 
-Explicit strengths now step in `flaredLightness()`: L\* of `(Y + 0.022) / 1.022`, a flare of 2.2% of white's luminance, the same point where APCA's soft clamp near black starts. It's fixed, not a theme setting. Roles, which already aim for APCA targets, don't change. Dark steps get about twice the L\* distance light ones do, in line with hand-tuned dark palettes:
+Explicit strengths now step in `flaredLightness()`: L\* of `(Y + f) / (1 + f)`, where the flare `f` is a fraction of white's luminance. It defaults to 0.022, where APCA's soft clamp near black starts. Themes can set their own with `flare` (0 gives plain L\*), and the configurator has a "Screen flare" slider under Base colors → Blending and contrast. Roles, which already aim for APCA targets, don't change. Dark steps get about twice the L\* distance light ones do, in line with hand-tuned dark palettes:
 
 | Base | 5 | 10 | 20 | 50 | 60 | 80 |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -153,15 +153,6 @@ Explicit strengths now step in `flaredLightness()`: L\* of `(Y + 0.022) / 1.022`
 | On white, before | `#f0f0f0` | `#e2e2e2` | `#c5c5c5` | `#767676` | `#5e5e5e` | `#303030` |
 | On white, after | `#f1f1f1` | `#e6e6e6` | `#cecece` | `#878787` | `#707070` | `#424242` |
 
-On Base with a black page (`background: 0`):
-
-![Base on black, before and after](screenshots/flare-on-black.png)
-
-| Page | Before | After |
-| --- | --- | --- |
-| YouTube | ![YouTube demo on black before](screenshots/flare-youtube-dark-before.png) | ![YouTube demo on black after](screenshots/flare-youtube-dark-after.png) |
-| Code | ![Code page on black before](screenshots/flare-code-dark-before.png) | ![Code page on black after](screenshots/flare-code-dark-after.png) |
-
 The same rule applies in both directions, so light mode moves too. Low fills barely change, but middle and high amounts get lighter, because the flare compresses the dark end of the range they're measured across: on white, `huet-text-60` goes from Lc 82 to Lc 74.
 
-Unit tests check that low hue strengths on black and white are comparable in flared L\*, that plain L\* steps on black are at least 1.5× those on white, and even flared L\* spacing over the whole range. Browser tests measure the Color Contrast form's fills in flared L\*.
+Unit tests check that low hue strengths on black and white are comparable in flared L\*, that a theme's `flare` changes the spacing (0 gives plain L\*) and is validated, that plain L\* steps on black are at least 1.5× those on white, and even flared L\* spacing over the whole range. Browser tests measure the Color Contrast form's fills in flared L\*, and check that the configurator's slider respaces the YouTube demo's pills.

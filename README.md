@@ -13,7 +13,7 @@ Relative UI colors and themed images from one theme. Choose a theme, then give e
 
 | Package | What it is |
 | --- | --- |
-| [`huet`](packages/huet) | The theming library, for any framework: one JSON `Theme` format, preset `themes`, `mountTheme`, `themeCss`, Huet classes, Tailwind v4 bridge, themed images (`huet/images`) and form controls (`huet/forms.css`) |
+| [`huet`](packages/huet) | The theming library, for any framework: one JSON `Theme` format, preset `themes`, `mountTheme`, `themeCss`, Huet classes, Tailwind v4 bridge, themed images, SVGs, videos and iframes (`huet/media`, `huet/images`) and form controls (`huet/forms.css`) |
 | [`huet-react`](packages/huet-react) | `<ThemeConfigurator>`, a floating React panel for picking and editing themes |
 | [`huet-emoji`](packages/huet-emoji) | `mountFonts`, which themes color emoji and other color fonts as live text. You bring the font. |
 
@@ -38,18 +38,18 @@ Your lockfile pins the exact commit; each commit message names the `master` comm
 
 ```ts
 import { mountTheme, themes, type Theme } from "huet";
-import { mountImages } from "huet/images";
+import { recolorMedia } from "huet/media";
 import "huet/styles.css";
 
 const theme: Theme = { neutral: ["#233b91", "#ffffff"] };
 const root = document.querySelector<HTMLElement>("#app")!;
 const colors = mountTheme(root, theme);
-const images = mountImages(root, theme); // recolors <img data-huet-recolor>
+recolorMedia(root, theme); // recolors <img>, <svg>, <video> and <iframe> marked data-huet-recolor
 
 // Later: dark mode, then another theme, without rerendering
 colors.update(theme, { background: 0 });
 colors.update(themes.Paperback);
-images.update(themes.Paperback);
+recolorMedia(root, themes.Paperback);
 ```
 
 ```html
@@ -68,7 +68,7 @@ import { ThemeConfigurator } from "huet-react";
 <ThemeConfigurator value={theme} onChange={setTheme} />;
 ```
 
-The [`huet` README](packages/huet/README.md) covers class syntax, Tailwind, multi-hue ramps and themed images. The [`huet-react` README](packages/huet-react/README.md) covers the configurator's props and wiring it to your page. The [`huet-emoji` README](packages/huet-emoji/README.md) covers themed emoji and other color fonts. Lifecycle examples for React, Vue, Svelte and Astro are in [framework integration](docs/frameworks.md).
+The [`huet` README](packages/huet/README.md) covers class syntax, Tailwind, multi-hue ramps and themed media. The [`huet-react` README](packages/huet-react/README.md) covers the configurator's props and wiring it to your page. The [`huet-emoji` README](packages/huet-emoji/README.md) covers themed emoji and other color fonts. Lifecycle examples for React, Vue, Svelte and Astro are in [framework integration](docs/frameworks.md).
 
 ## Repository layout
 

@@ -57,11 +57,11 @@ export interface Theme {
    */
   signalLightness?: { onLight: number; onDark: number };
   /**
-   * The light a screen adds to every color, as a fraction of white's
-   * luminance, from 0 to 1, defaulting to 0.022 (APCA's value). Explicit
-   * amounts such as `huet-bg-10` are spaced in equal steps of lightness as
-   * seen with this flare, so more flare makes small steps near black bigger.
-   * 0 spaces them in plain CIE L*, where they nearly vanish on dark pages.
+   * Screen flare that explicit amounts such as `huet-bg-5` are spaced for,
+   * as a fraction of white's luminance, from 0 to 1. Defaults to 0.022.
+   * Screens add a little light to every color, which hides small steps near
+   * black; higher values take bigger steps on dark backgrounds to make up for
+   * it. 0 spaces amounts in plain CIE L*. Role colors aren't affected.
    */
   flare?: number;
   /**
@@ -177,7 +177,7 @@ export interface ThemeOptions {
   contrast?: number;
   /** Where explicit hue classes aim. See `Theme`. */
   signalLightness?: { onLight: number; onDark: number };
-  /** Screen flare that explicit amounts are spaced for: 0–1. See `Theme`. */
+  /** Screen flare explicit amounts are spaced for. See `Theme`. */
   flare?: number;
   /** Ramp endpoints. These also bound neutral foreground colors. */
   dark?: string;

@@ -60,7 +60,7 @@ describe("themeCss", () => {
     document.body.append(root);
     const mount = mountTheme(root, themes.Astro, { background: 0.25 });
     const css = themeCss(themes.Astro, { background: 0.25 });
-    for (const name of ["--huet-background", "--huet-muted", "--huet-red", "--huet-20", "--huet-100"]) {
+    for (const name of ["--huet-background", "--huet-muted", "--huet-red", "--huet-20", "--huet-100", "--huet-scrim"]) {
       const value = root.style.getPropertyValue(name);
       expect(value).not.toBe("");
       expect(css).toContain(`${name}: ${value};`);
@@ -90,8 +90,6 @@ describe("themes", () => {
     expect(() => themeCss({ ...base, colorModel: "cmyk" } as never)).toThrow(/colorModel must be one of/);
     expect(() => themeCss({ ...base, colors: { teal: "#00ffff" } } as never)).toThrow(/colors.teal isn't a hue/);
     expect(() => themeCss({ ...base, contrast: 3 })).toThrow(/contrast must be a number from 0 to 2/);
-    expect(() => themeCss({ ...base, flare: -0.1 })).toThrow(/flare must be a number from 0 to 1/);
-    expect(() => themeCss({ ...base, flare: "2%" } as never)).toThrow(/flare must be a number from 0 to 1/);
     expect(() => themeCss(base, { background: 2 })).toThrow(/background must be a number from 0 \(dark\) to 1/);
   });
 });

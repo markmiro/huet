@@ -4,12 +4,14 @@ import {
   applyLut,
   applyTransform,
   buildLut,
+  changesNothing,
   coordinatesOf,
   rampColor,
   recolorer,
   toCube,
 } from "./recolor";
 import { defaultColors } from "./theme";
+import { themes } from "./themes";
 
 const base = { neutral: ["#000000", "#ffffff"] };
 const sunset = {
@@ -228,5 +230,29 @@ describe("lookup tables", () => {
     expect(cube.slice(0, 2)).toEqual([`TITLE "say 'hi'"`, "LUT_3D_SIZE 2"]);
     expect(cube).toHaveLength(10);
     expect(cube[3]).toBe("1.000000 0.000000 0.000000");
+  });
+});
+
+describe("changesNothing", () => {
+  it("holds for the source's own ramps, at any strength or tint, and at strength 0", () => {
+    expect(changesNothing(base)).toBe(true);
+    // Base spells out Huet's default hues, in another color model.
+    expect(changesNothing(themes.Base)).toBe(true);
+    expect(changesNothing({ ...themes.Base, images: { strength: 0.5, tint: 0 } })).toBe(true);
+    expect(changesNothing({ ...sunset, images: { strength: 0 } })).toBe(true);
+    expect(changesNothing({ ...sunset, svgs: { strength: 0 } }, {}, "svgs")).toBe(true);
+    expect(changesNothing(sunset, { source: sunset })).toBe(true);
+  });
+
+  it("fails for other ramps, an inverted mapping, or another kind of media's strength", () => {
+    for (const [name, theme] of Object.entries(themes))
+      if (name !== "Base") expect(changesNothing(theme), name).toBe(false);
+    expect(changesNothing(base, { invert: true })).toBe(false);
+    expect(changesNothing({ ...sunset, svgs: { strength: 0 } })).toBe(false);
+    expect(changesNothing(base, { source: sunset })).toBe(false);
+  });
+
+  it("checks the theme", () => {
+    expect(() => changesNothing({ neutral: ["nope", "#ffffff"], images: { strength: 0 } })).toThrow();
   });
 });

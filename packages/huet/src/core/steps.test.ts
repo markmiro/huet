@@ -1,4 +1,5 @@
 import { describe, it, expect } from "vitest";
+import { isHuetClass } from "./classes";
 import { contrast, flaredLightness, lightness, luminance, textEnd, toOklab } from "./color";
 import { resolveTheme, type ResolvedTheme, type Theme } from "./theme";
 import { themes } from "./themes";
@@ -80,6 +81,27 @@ describe("explicit steps", () => {
       }
   });
 
+  it("space amounts for the theme's flare, with 0 as plain L*", () => {
+    const fill = (flare: number | undefined, background: number) => {
+      const t = at({ ...themes.Base, flare }, background);
+      return t.step(t.root, 5).hex;
+    };
+    expect(fill(undefined, 0)).toBe(fill(0.022, 0));
+    expect(fill(0, 0)).toBe("#111111");
+    // More flare, bigger steps off black
+    expect(luminance(fill(0.05, 0))).toBeGreaterThan(luminance(fill(0.022, 0)));
+    expect(luminance(fill(0.022, 0))).toBeGreaterThan(luminance(fill(0, 0)));
+    // Every allowed flare still steps monotonically, from either end
+    for (const flare of [0, 0.1, 0.5, 1])
+      for (const background of [0, 1]) {
+        const t = at({ ...themes.Base, flare }, background);
+        const ys = Array.from({ length: 101 }, (_, amount) => luminance(t.step(t.root, amount).hex));
+        ys.slice(1).forEach((y, i) => expect(background ? y <= ys[i] : y >= ys[i], `${flare} ${background} ${i + 1}`).toBe(true));
+      }
+    for (const flare of [-0.1, 1.5, Number.NaN, "0.02"])
+      expect(() => at({ ...themes.Base, flare: flare as number }, 0)).toThrow(/flare must be a number from 0 to 1/);
+  });
+
   it("take bigger L* steps on black than on white, so screen flare doesn't hide them", () => {
     const [black, white] = [at(themes.Base, 0), at(themes.Base, 1)];
     for (const amount of [2.5, 5, 10, 20]) {
@@ -87,6 +109,31 @@ describe("explicit steps", () => {
       const onWhite = 1 - lightness(white.step(white.root, amount).hex);
       expect(onBlack / onWhite, `${amount}`).toBeGreaterThan(1.5);
     }
+  });
+
+  it("lift goes the other way from a plain step, and about undoes it", () => {
+    for (const theme of Object.values(themes))
+      for (const background of [0, 1]) {
+        const t = at(theme, background);
+        const panel = t.step(t.root, 10);
+        const [page, on] = [luminance(t.root.hex), luminance(panel.hex)];
+        const lifted = luminance(t.step(panel, 5, "lift").hex);
+        expect(Math.sign(lifted - on)).toBe(Math.sign(page - on));
+        // It never passes the end of the ramp, where there's nowhere to go.
+        expect(t.step(t.root, 20, "lift").hex).toBe(t.root.hex);
+      }
+    for (const background of [0, 1]) {
+      const t = at(themes.Base, background);
+      const card = t.step(t.step(t.root, 5), 5, "lift");
+      expect(Math.abs(lightness(card.hex) - lightness(t.root.hex))).toBeLessThan(0.015);
+    }
+  });
+
+  it("lift is a background only", () => {
+    expect(isHuetClass("huet-bg-lift-5")).toBe(true);
+    expect(isHuetClass("hover:huet-bg-lift-10")).toBe(true);
+    for (const name of ["huet-text-lift-5", "huet-border-lift-5", "huet-ring-lift-5", "huet-bg/border-lift-5"])
+      expect(isHuetClass(name), name).toBe(false);
   });
 
   it("keep a colored surface's tint on its gray steps, fading it out by the end", () => {
@@ -109,25 +156,6 @@ describe("explicit steps", () => {
           // and the end of the ramp at 100
           expect([t.dark, t.light], label).toContain(steps[20]);
         }
-  });
-
-  it("space steps for the theme's flare: plain L* at 0, bigger steps on black with more", () => {
-    const onBlack = (flare: number | undefined, amount: number) => {
-      const t = at({ ...themes.Base, flare }, 0);
-      return t.step(t.root, amount).hex;
-    };
-    // Unset is the 2.2% default
-    expect(onBlack(undefined, 10)).toBe(onBlack(0.022, 10));
-    for (const amount of [5, 10, 20]) {
-      const steps = [0, 0.022, 0.1].map((flare) => lightness(onBlack(flare, amount)));
-      expect(steps[1], `${amount}`).toBeGreaterThan(steps[0]);
-      expect(steps[2], `${amount}`).toBeGreaterThan(steps[1]);
-    }
-    // At 0, amounts are equal steps of plain L*
-    const t = at({ ...themes.Base, flare: 0 }, 0);
-    const end = lightness(t.step(t.root, 100).hex) - lightness(t.root.hex);
-    for (const amount of [20, 40, 60, 80])
-      expect(Math.abs((lightness(t.step(t.root, amount).hex) - lightness(t.root.hex)) / end - amount / 100)).toBeLessThan(0.01);
   });
 
   it("space neutral steps evenly in flared L* over the whole available range", () => {
