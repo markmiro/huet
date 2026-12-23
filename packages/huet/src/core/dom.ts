@@ -15,7 +15,7 @@ interface Context { dims: Dim[]; bg: Background[]; tokens: Readonly<Record<strin
 /** Each element's colors are computed for every combination of its ancestors' states. */
 const maxCombinations = 256;
 const resolve = (theme: ResolvedTheme, base: Background, spec: ColorClass) =>
-  theme.step(base, spec.amount, spec.ramp);
+  theme.step(base, spec.amount, spec.ramp, spec.property === "bg" ? "fill" : "ink");
 /** What a `class` attribute asks of Huet. */
 interface Parsed {
   errors: string[];

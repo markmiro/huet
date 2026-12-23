@@ -30,6 +30,22 @@ const hexOf = (page: Page, selector: string, property: "backgroundColor" | "colo
       return "#" + [r, g, b].map((v) => v.toString(16).padStart(2, "0")).join("");
     }, property);
 
+for (const [name, background, grays] of [
+  ["Base", 1, { card: "#ffffff", muted: "#f4f4f4", sidebar: "#f9f9f9", "muted-foreground": "#737373" }],
+  ["Base", 0, { card: "#181818", muted: "#272727", sidebar: "#181818", "muted-foreground": "#a1a1a1" }],
+  // Flare only spreads colors near black, so amounts tuned for it on Base left this page's cards hard to see.
+  ["Radioactive", 0, { card: "#737b7b", sidebar: "#737b7b", "muted-foreground": "#b2df41" }],
+] as const) {
+  test(`the default flare leaves shadcn's grays where they were picked (${name}, ${background ? "light" : "dark"})`, async ({ page }) => {
+    await open(page, "/", themes[name], background);
+    const painted = await page.evaluate(
+      (names) => names.map((name) => [name, document.documentElement.style.getPropertyValue(`--${name}`)]),
+      Object.keys(grays),
+    );
+    expect(Object.fromEntries(painted)).toEqual(grays);
+  });
+}
+
 test("the home page fits every lead card on a 14-inch laptop screen", async ({ page }) => {
   // A 14-inch MacBook Pro's browser window, inside the menu bar and toolbar
   await page.setViewportSize({ width: 1512, height: 860 });
