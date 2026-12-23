@@ -149,6 +149,8 @@ for (const [mode, background] of [["light", 1], ["dark", 0]] as const) {
     for (const badge of await solids.all()) {
       const name = (await badge.textContent())!;
       const [fill, text] = await badge.evaluate((el) => {
+        // Badges fade between colors, so a slow load can catch one partway from shadcn's own.
+        for (const animation of el.getAnimations()) animation.finish();
         const context = document.createElement("canvas").getContext("2d")!;
         return [getComputedStyle(el).backgroundColor, getComputedStyle(el).color].map((value) => {
           context.fillStyle = value;
