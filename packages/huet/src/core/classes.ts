@@ -31,7 +31,7 @@ export type ColorProperty = (typeof colorProperties)[number];
 type ReferenceProperty = ColorProperty | `bg/${Exclude<ColorProperty, "bg">}`;
 const referenceProperties: readonly ReferenceProperty[] = [
   ...colorProperties, ...colorProperties.filter((x) => x !== "bg").map((x) => `bg/${x}` as const)];
-export type RelativeClass = `huet-${ReferenceProperty}-${Amount | `${RampName}-${Amount}`}`;
+export type RelativeClass = `huet-${ReferenceProperty}-${Amount | `${RampName}-${Amount}`}` | `huet-bg-lift-${Amount}`;
 /** Opacities `huet-scrim/N` takes. `huet-scrim` alone is 50. */
 export const scrimOpacities = [0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80, 85, 90, 95, 100] as const;
 /** An overlay such as a dialog's backdrop: the theme's darkest color, see-through, not tracked as a background. */
@@ -42,21 +42,23 @@ export interface ColorClass {
   property: ColorProperty;
   ownBackground: boolean;
   amount: number;
-  ramp?: RampName;
+  /** `lift` is for backgrounds only: a card the other way from `huet-bg-N`. */
+  ramp?: RampName | "lift";
 }
 export function parseColorClass(value: string): ColorClass | undefined {
   // Literals, not RegExp built from colorProperties: bundlers can't drop a constructed one from code that never parses classes.
-  const match = /^huet-(bg\/)?(bg|text|border|outline|ring|fill|stroke)-(?:(gray|red|yellow|green|blue|purple|white)-)?(0|[1-9]\d?|100)$/.exec(value);
-  if (!match || (match[1] && match[2] === "bg") || !amounts.includes(Number(match[4]) as Amount)) return;
+  const match = /^huet-(bg\/)?(bg|text|border|outline|ring|fill|stroke)-(?:(gray|red|yellow|green|blue|purple|white|lift)-)?(0|[1-9]\d?|100)$/.exec(value);
+  if (!match || (match[1] && match[2] === "bg") || (match[3] === "lift" && match[2] !== "bg") || !amounts.includes(Number(match[4]) as Amount)) return;
   return { property: match[2] as ColorProperty, ownBackground: !!match[1],
-    ramp: match[3] as RampName | undefined, amount: Number(match[4]) };
+    ramp: match[3] as ColorClass["ramp"], amount: Number(match[4]) };
 }
 /**
  * The number a background class's Tailwind utility writes to `--huet-state`.
  * scripts/tailwind-utilities.mjs uses the same formula.
  */
 export function stateKey({ ramp, amount }: ColorClass): number {
-  return (ramp ? rampNames.indexOf(ramp) + 1 : 0) * 101 + amount;
+  const index = ramp === "lift" ? rampNames.length + 1 : ramp ? rampNames.indexOf(ramp) + 1 : 0;
+  return index * 101 + amount;
 }
 /** The custom property mountTheme writes for a class other than a background. */
 export function classVariable(base: string): string {
@@ -67,6 +69,7 @@ for (const property of referenceProperties)
   for (const ramp of [undefined, ...rampNames])
     for (const amount of amounts)
       relativeClasses.push(`huet-${property}-${ramp ? ramp + "-" : ""}${amount}` as RelativeClass);
+for (const amount of amounts) relativeClasses.push(`huet-bg-lift-${amount}`);
 const scrimClasses: ScrimClass[] = ["huet-scrim", ...scrimOpacities.map((x) => `huet-scrim/${x}` as const)];
 export const classes: readonly HuetClass[] = Object.freeze([...legacyClasses, ...scrimClasses, ...relativeClasses]);
 const known = new Set<string>(classes);

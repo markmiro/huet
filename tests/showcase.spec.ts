@@ -1,6 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 
-import { contrast } from "../packages/huet/src/core/color";
+import { contrast, lightness } from "../packages/huet/src/core/color";
 import { themes } from "../packages/huet/src/core/themes";
 import type { Theme } from "../packages/huet/src/core/theme";
 
@@ -30,6 +30,22 @@ const hexOf = (page: Page, selector: string, property: "backgroundColor" | "colo
       return "#" + [r, g, b].map((v) => v.toString(16).padStart(2, "0")).join("");
     }, property);
 
+for (const [name, background, grays] of [
+  ["Base", 1, { card: "#ffffff", muted: "#f4f4f4", sidebar: "#f9f9f9", "muted-foreground": "#737373" }],
+  ["Base", 0, { card: "#181818", muted: "#272727", sidebar: "#181818", "muted-foreground": "#a1a1a1" }],
+  // Flare only spreads colors near black, so amounts tuned for it on Base left this page's cards hard to see.
+  ["Radioactive", 0, { card: "#737b7b", sidebar: "#737b7b", "muted-foreground": "#b2df41" }],
+] as const) {
+  test(`the default flare leaves shadcn's grays where they were picked (${name}, ${background ? "light" : "dark"})`, async ({ page }) => {
+    await open(page, "/", themes[name], background);
+    const painted = await page.evaluate(
+      (names) => names.map((name) => [name, document.documentElement.style.getPropertyValue(`--${name}`)]),
+      Object.keys(grays),
+    );
+    expect(Object.fromEntries(painted)).toEqual(grays);
+  });
+}
+
 test("the home page fits every lead card on a 14-inch laptop screen", async ({ page }) => {
   // A 14-inch MacBook Pro's browser window, inside the menu bar and toolbar
   await page.setViewportSize({ width: 1512, height: 860 });
@@ -45,6 +61,15 @@ test("the home page fits every lead card on a 14-inch laptop screen", async ({ p
     expect(box.y + box.height, selector).toBeLessThan(860);
   }
 });
+
+for (const [name, background, least] of [["Radioactive", 1, 0.035], ["Radioactive", 0, 0.05], ["Paperback", 1, 0.035], ["Blueprint", 0, 0.065]] as const) {
+  test(`muted fills show on the card on narrow themes (${name}, ${background ? "light" : "dark"})`, async ({ page }) => {
+    await open(page, "/", themes[name], background);
+    const [card, muted] = await page.evaluate(() =>
+      ["--card", "--muted"].map((name) => document.documentElement.style.getPropertyValue(name)));
+    expect(Math.abs(lightness(card) - lightness(muted)), `${muted} on ${card}`).toBeGreaterThan(least);
+  });
+}
 
 test("the side nav moves between the overview and the shadcn integration", async ({ page }) => {
   await open(page, "/", themes.Base, 1);
@@ -138,3 +163,41 @@ for (const [mode, background] of [["light", 1], ["dark", 0]] as const) {
     }
   });
 }
+
+for (const [mode, background] of [["light", 1], ["dark", 0]] as const) {
+  test(`every hue's solid badge is readable (${mode})`, async ({ page }) => {
+    await open(page, "/shadcn", themes.Base, background);
+    // Tailwind puts dark text on its bright yellows (bg-yellow-400 text-yellow-950),
+    // but Huet gives every hue the same lightness, so each takes light text on its 600.
+    const solids = page.locator('h3:text-is("Every hue: solid, soft, outline, dot") + div > div > [data-slot=badge]:first-child');
+    await expect(solids).toHaveCount(18);
+    for (const badge of await solids.all()) {
+      const name = (await badge.textContent())!;
+      const [fill, text] = await badge.evaluate((el) => {
+        // Badges fade between colors, so a slow load can catch one partway from shadcn's own.
+        for (const animation of el.getAnimations()) animation.finish();
+        const context = document.createElement("canvas").getContext("2d")!;
+        return [getComputedStyle(el).backgroundColor, getComputedStyle(el).color].map((value) => {
+          context.fillStyle = value;
+          context.fillRect(0, 0, 1, 1);
+          const [r, g, b] = context.getImageData(0, 0, 1, 1).data;
+          return "#" + [r, g, b].map((v) => v.toString(16).padStart(2, "0")).join("");
+        });
+      });
+      expect(contrast(fill, text), name).toBeGreaterThan(60);
+    }
+  });
+}
+
+test("the destructive alert is filled like the other colored alerts", async ({ page }) => {
+  // shadcn's destructive alert is bg-card with red text, so the demo gives it a red box.
+  const fillOf = (title: string) =>
+    hexOf(page, `[data-slot=alert]:has([data-slot=alert-title]:text-is("${title}"))`, "backgroundColor");
+  await open(page, "/shadcn", themes.Sunset, 0);
+  const plain = await fillOf("Heads up");
+  for (const title of ["Payment failed", "Storage almost full", "Saved", "New version"])
+    expect(await fillOf(title), title).not.toBe(plain);
+  await open(page, "/", themes.Sunset, 0);
+  const card = await hexOf(page, "[data-slot=card]", "backgroundColor");
+  for (const title of ["Build failed", "2 warnings", "Deployed"]) expect(await fillOf(title), title).not.toBe(card);
+});

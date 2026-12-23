@@ -5,7 +5,7 @@
 // a unit test fails while the file is out of date.
 import { writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
-const ramps = [undefined, "gray", "red", "yellow", "green", "blue", "purple", "white"];
+const ramps = [undefined, "gray", "red", "yellow", "green", "blue", "purple", "white", "lift"];
 // Same as amounts in src/core/classes.ts.
 const amounts = [0, 5, 10, 20, 30, 40, 50, 60, 70, 80, 90, 95, 100];
 // Same as colorProperties in src/core/classes.ts, without bg. A ring sets Tailwind's ring
@@ -22,6 +22,8 @@ export function utilitiesCss() {
   const names = Object.keys(properties);
   for (const property of ["bg", ...names, ...names.map((x) => `bg/${x}`)])
     ramps.forEach((ramp, i) => {
+      // A lifted color is a background only.
+      if (ramp === "lift" && property !== "bg") return;
       for (const amount of amounts) {
         const name = `huet-${property}-${ramp ? ramp + "-" : ""}${amount}`;
         const body = property === "bg"

@@ -11,7 +11,9 @@ import { coordinatesOf, mountImages, mountSvgs, recolorer } from "huet/images"
 // adapter uses Huet's solver directly.
 import {
   contrast,
+  defaultFlare,
   fade,
+  lightness,
   rampThrough,
   resolveTheme,
   themeVariables,
@@ -53,7 +55,10 @@ export function applyHuet(
   edits = pageEdits
   stealPalette()
   // Every color here is worked out at full contrast, then faded as it's written.
-  const full: Theme = (picked.contrast ?? 1) < 1 ? { ...picked, contrast: 1 } : picked
+  // shadcn's grays were picked by eye, so they already allow for screen flare.
+  // Only flare a theme sets beyond the default spreads them further.
+  const flare = Math.max(0, (picked.flare ?? defaultFlare) - defaultFlare)
+  const full: Theme = { ...picked, contrast: Math.max(1, picked.contrast ?? 1), flare }
   const theme = resolveTheme(full, { background: pageBackground })
   shown = fader(theme.background, picked.contrast ?? 1)
   const page = roleColors(theme)
@@ -166,8 +171,8 @@ function roleColors(theme: ResolvedTheme) {
 
   const card = fill(isDark ? 5 : 0)
   const mutedForeground = mutedText(theme, isDark ? 66 : 51.5, card, foreground)
-  const muted = fill(isDark ? 13 : 3.5)
-  const accent = fill(isDark ? 25 : 3.5)
+  const muted = isDark ? standOut(fill, card, 13, 20, 0.073) : standOut(fill, card, 3.5, 8, 0.037)
+  const accent = isDark ? fill(25) : muted
   const secondary = muted
   const sidebar = fill(isDark ? 5 : 1.75)
   const surface = fill(isDark ? 5 : 2.3)
@@ -215,6 +220,19 @@ function roleColors(theme: ResolvedTheme) {
     "--huet-bubble-tint-dark-hover": rampLightness(theme.ramp, 0.35),
   }
   return { vars, isDark, background, foreground, mutedForeground, surface, accent, tokens, ink, fill }
+}
+
+/**
+ * Muted fills (secondary buttons, tab lists, muted Items) at `amount`, or
+ * further along the ramp, up to `most`, until they sit `gap` L* (0 to 1) from
+ * the card, about how far they sit on Base. A narrow ramp gave them under half
+ * that, so a tab list on Radioactive was hard to see.
+ */
+function standOut(fill: (amount: number) => string, card: string, amount: number, most: number, gap: number) {
+  const from = lightness(card)
+  let color = fill(amount)
+  for (let step = amount; step <= most && Math.abs(lightness(color) - from) < gap; step += 0.25) color = fill(step)
+  return color
 }
 
 /**
