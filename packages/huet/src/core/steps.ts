@@ -25,8 +25,11 @@ export interface Surface extends Shade {
   readonly origin: string;
 }
 
-/** `gray` (the neutral ramp, the default), a hue, or `white`. */
-export type StepRamp = "gray" | "red" | "yellow" | "green" | "blue" | "purple" | "white";
+/**
+ * `gray` (the neutral ramp, the default), a hue, `white`, or `lift`: the
+ * neutral ramp the other way, away from the end text reads better against.
+ */
+export type StepRamp = "gray" | "red" | "yellow" | "green" | "blue" | "purple" | "white" | "lift";
 
 /** Where each hue's step aims by default, as a position on its dark → hue → light ramp. */
 const defaultSignalLightness = { onLight: 0.49, onDark: 0.49 };
@@ -186,6 +189,29 @@ export function stepper({ neutral, colorModel, colors, contrast = 1, signalLight
     return shadeOfHex(fromOklab([L, rampA + (a - rampA) * keep, rampB + (b - rampB) * keep]));
   };
 
+  /**
+   * The neutral ramp the other way: away from the end text reads better
+   * against, such as a card lighter than the panel it sits in on a light
+   * page. Amounts are shares of the whole ramp's L* span, not of the room
+   * left, so `lift-5` about undoes `huet-bg-5`. It stops at the ramp's end:
+   * on the page background itself there is nowhere to go.
+   */
+  const liftStep = (parent: Shade, amount: number): Shade => {
+    const { lighter: towardText, bgL, tinted } = parentOf(parent);
+    const lighter = !towardText;
+    const target = Math.abs(lightEnd.lightness - darkEnd.lightness) * amount;
+    let chosen: (typeof samples)[number] | undefined, chosenDistance = Infinity;
+    for (const sample of samples) {
+      if (lighter ? sample.lightness < bgL : sample.lightness > bgL) continue;
+      const distance = Math.abs(sample.lightness - bgL);
+      if (Math.abs(distance - target) < Math.abs(chosenDistance - target)) [chosen, chosenDistance] = [sample, distance];
+    }
+    if (!chosen) return parent;
+    if (!tinted) return { hex: chosen.hex, L: chosen.L };
+    const [, a, b] = toOklab(parent.hex);
+    return shadeOfHex(fromOklab([chosen.oklab[0], a, b]));
+  };
+
   /** A step toward the hue's anchor, on the same side as the neutral ramp's text end. */
   const hueStep = (parent: Shade, hue: string, amount: number): Shade => {
     const [darkHex, lightHex] = ends;
@@ -224,6 +250,7 @@ export function stepper({ neutral, colorModel, colors, contrast = 1, signalLight
     if (ramp === "white") return whiteStep(parent);
     const fraction = Math.max(0, Math.min(1, (amount / 100) * multiplier));
     if (fraction === 0) return parent;
+    if (ramp === "lift") return liftStep(parent, fraction);
     return ramp === "gray" ? neutralStep(parent, fraction) : hueStep(parent, ramp, fraction);
   };
 

@@ -1,4 +1,5 @@
 import { describe, it, expect } from "vitest";
+import { isHuetClass } from "./classes";
 import { contrast, flaredLightness, lightness, luminance, textEnd, toOklab } from "./color";
 import { resolveTheme, type ResolvedTheme, type Theme } from "./theme";
 import { themes } from "./themes";
@@ -108,6 +109,31 @@ describe("explicit steps", () => {
       const onWhite = 1 - lightness(white.step(white.root, amount).hex);
       expect(onBlack / onWhite, `${amount}`).toBeGreaterThan(1.5);
     }
+  });
+
+  it("lift goes the other way from a plain step, and about undoes it", () => {
+    for (const theme of Object.values(themes))
+      for (const background of [0, 1]) {
+        const t = at(theme, background);
+        const panel = t.step(t.root, 10);
+        const [page, on] = [luminance(t.root.hex), luminance(panel.hex)];
+        const lifted = luminance(t.step(panel, 5, "lift").hex);
+        expect(Math.sign(lifted - on)).toBe(Math.sign(page - on));
+        // It never passes the end of the ramp, where there's nowhere to go.
+        expect(t.step(t.root, 20, "lift").hex).toBe(t.root.hex);
+      }
+    for (const background of [0, 1]) {
+      const t = at(themes.Base, background);
+      const card = t.step(t.step(t.root, 5), 5, "lift");
+      expect(Math.abs(lightness(card.hex) - lightness(t.root.hex))).toBeLessThan(0.015);
+    }
+  });
+
+  it("lift is a background only", () => {
+    expect(isHuetClass("huet-bg-lift-5")).toBe(true);
+    expect(isHuetClass("hover:huet-bg-lift-10")).toBe(true);
+    for (const name of ["huet-text-lift-5", "huet-border-lift-5", "huet-ring-lift-5", "huet-bg/border-lift-5"])
+      expect(isHuetClass(name), name).toBe(false);
   });
 
   it("keep a colored surface's tint on its gray steps, fading it out by the end", () => {

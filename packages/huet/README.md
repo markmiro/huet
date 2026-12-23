@@ -62,10 +62,12 @@ Huet supplies colors. Add padding, border widths/styles, focus behavior, radii, 
 | Part | Values |
 | --- | --- |
 | Property | `bg`, `text`, `border`, `outline`, `ring`, `fill`, `stroke` |
-| Ramp (optional) | `gray`, `red`, `yellow`, `green`, `blue`, `purple`, `white` |
+| Ramp (optional) | `gray`, `red`, `yellow`, `green`, `blue`, `purple`, `white`, and `lift` for `bg` |
 | Amount | `0`, `5`, `10`, `20`, `30`, `40`, `50`, `60`, `70`, `80`, `90`, `95`, `100` |
 
 Examples: `huet-bg-blue-20`, `huet-text-100`, `huet-border-red-60`, `huet-outline-blue-80`, `huet-ring-60`, `huet-fill-blue-80`.
+
+`huet-bg-lift-N` (experimental) steps the other way from `huet-bg-N`: back toward the page's end of the ramp, such as a white card in a gray panel. Its amounts are shares of the whole ramp, so `huet-bg-lift-5` about undoes `huet-bg-5`. It stops at the end of the ramp, so on a white or black page it does nothing. Give a lifted card a border from Huet (`huet-bg/border-10`), since a see-through one can land on the panel's own color.
 
 `ring` colors Tailwind's [rings](#rings) and needs Tailwind for the ring itself. `fill` and `stroke` are for SVG: put them on the shape, or on a wrapper with a variant, such as `[&_svg]:huet-bg/fill-80`.
 
