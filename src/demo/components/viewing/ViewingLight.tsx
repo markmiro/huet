@@ -20,6 +20,7 @@ import {
 import usePersistentState, { asBoolean, asNumber, asOneOf } from "../../../../packages/huet-react/src/private/persistentState";
 import { subscribeTheme, useDemoTheme } from "../themeStore";
 import EyeCheck from "./EyeCheck";
+import MatchCheck from "./MatchCheck";
 import Mock, { detailNames, detailSizes, drawnDetails, type DetailKey, type Drawn } from "./Mock";
 
 /*
@@ -426,10 +427,24 @@ export default function ViewingLight() {
           <section aria-label="Check it with your own eyes">
             <h2 className="text-lg font-bold">Check it with your own eyes</h2>
             <p className="huet-text-60 mt-1 max-w-[46rem] text-sm">
-              About two minutes. Sit where you usually do, and first set the screen, its white and the room above to match yours (turn automatic
-              brightness off on the Mac so it holds still). The check says what the model expected, and fits the model to what you saw.
+              Two tests, about six minutes together. Sit where you usually do, and first set the screen, its white and the room above to match yours (turn automatic
+              brightness off on the Mac so it holds still). Each test says what the model expected, and fits the model to what you saw.
             </p>
             <div className="mt-4 grid gap-8">
+              <section aria-label="Matching test">
+                <h3 className="font-bold">How strong a difference looks</h3>
+                <p className="huet-text-60 mt-1 mb-3 max-w-[46rem] text-sm">
+                  Five matches, twice each, about four minutes. You make a gray stand out from what it's on as much as another does: a fill on a black page against one on a
+                  white page, the same with labels, a fill in a black card inside a white page, and a small square against a large block. The stripes come first and check the
+                  screen itself. The fit sets the eye's floor.
+                </p>
+                <MatchCheck
+                  display={display}
+                  room={room}
+                  viewer={viewer}
+                  onUse={(found) => setFloor(Math.round(found.floor * 10000) / 100)}
+                />
+              </section>
               <section aria-label="Eye check">
                 <h3 className="font-bold">What you can only just see</h3>
                 <p className="huet-text-60 mt-1 mb-3 max-w-[46rem] text-sm">

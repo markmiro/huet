@@ -66,3 +66,28 @@ test("the eye check fits the model to what's reported", async ({ page }) => {
   await results.getByRole("button", { name: "Use these" }).click();
   await expect(page.getByLabel("Threshold")).toHaveValue(/^1\.[56]/);
 });
+
+test("the matching test fits the floor to what's matched", async ({ page }) => {
+  await open(page, {});
+  await page.getByRole("button", { name: /Start the matching test/ }).click();
+  const check = page.getByRole("dialog", { name: "Matching test" });
+  // Stripes as sRGB says, then fills that need to be lighter on black than the model expects.
+  const matches = [17, 17, 25, 25, 25, 25, 52, 52, 36, 36];
+  for (let run = 0; run < matches.length; run++) {
+    await expect(check).toContainText(`${run + 1} of 10`);
+    // The matches between two pages start on the fixed one, which the arrows leave alone.
+    const before = await check.getAttribute("data-value");
+    await page.keyboard.press("ArrowUp");
+    if ((await check.getAttribute("data-value")) === before) await page.keyboard.press("Space");
+    for (let value = Number(await check.getAttribute("data-value")); value !== matches[run]; value = Number(await check.getAttribute("data-value"))) {
+      await page.keyboard.press(matches[run] > value ? "ArrowUp" : "ArrowDown");
+    }
+    await page.keyboard.press("Enter");
+  }
+  await expect(check).toBeHidden();
+  const results = page.getByRole("region", { name: "Matching test" });
+  await expect(results.getByLabel("Results to send back")).toContainText(/pages: #191919 .*\n?.*fit: floor [12]\.\d+%/s);
+  await expect(results.getByLabel("Results to send back")).toContainText("darkest grays: as sRGB says");
+  await results.getByRole("button", { name: "Use this" }).click();
+  await expect(page.getByLabel("Floor: light the eye adds over everything")).toHaveValue(/^[12]\./);
+});
