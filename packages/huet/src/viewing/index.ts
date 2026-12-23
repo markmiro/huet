@@ -181,8 +181,8 @@ const clamp = (v: number) => Math.max(0, Math.min(1, v));
 /**
  * The viewing model for one scene. `light` is where the light at a spot
  * comes from, `visibility` how many just-noticeable steps a detail is from
- * its background, and `compensate` the color that brings it back to what was
- * intended.
+ * its background, `faintest` the smallest difference that shows, and
+ * `compensate` the color that brings a detail back to what was intended.
  */
 export function viewing(scene: Scene) {
   const { display, room, viewer } = scene;
@@ -260,7 +260,7 @@ export function viewing(scene: Scene) {
   }
 
   /** The detail as the eye sees it: its disc, in minutes of arc. */
-  const sizeOf = ({ width, height, x = 0.5, y = 0.5 }: Detail) => {
+  const sizeOf = ({ width, height, x = 0.5, y = 0.5 }: Pick<Detail, "width" | "height" | "x" | "y">) => {
     const reach = Math.hypot((x - 0.5) * display.width, (y - 0.5) * display.height, distance);
     const arcmin = (pixels: number) => (Math.atan(((pixels / display.pixels) * display.width) / reach) * 180 * 60) / Math.PI;
     return discOf(arcmin(width), arcmin(height));
@@ -284,6 +284,19 @@ export function viewing(scene: Scene) {
     const color = luminance(detail.color), background = luminance(detail.background);
     const at = light(background, detail.x, detail.y), size = sizeOf(detail);
     return { steps: measure(color, at, size), intended: intendedSteps(color, background, size), light: at, size };
+  }
+
+  /**
+   * The faintest detail that shows on `background` here: how far its relative
+   * luminance (0 to 1) has to be from the background's to be one step away.
+   * `lighter` picks the side. It's finer than hex colors are, for working
+   * out what to look for in a test.
+   */
+  function faintest(background: string | number, at: Pick<Detail, "width" | "height" | "x" | "y">, lighter = true): number {
+    const seen = light(background, at.x, at.y);
+    const scale = stepScale(sizeOf(at), viewer, anchor);
+    const edge = scale.luminance(Math.max(0, scale.steps(seen.total) + (lighter ? 1 : -1)));
+    return Math.abs(edge - seen.total) / (display.white * (1 - display.black));
   }
 
   /**
@@ -325,7 +338,7 @@ export function viewing(scene: Scene) {
     return { ...seen, steps: bestSteps, color: best, restored: bestSteps >= goal * 0.98 };
   }
 
-  return { light, visibility, compensate, anchor };
+  return { light, visibility, faintest, compensate, anchor };
 }
 
 export type Viewing = ReturnType<typeof viewing>;

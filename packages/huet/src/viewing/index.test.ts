@@ -164,6 +164,25 @@ describe("how visible a detail is", () => {
   });
 });
 
+describe("the faintest detail that shows", () => {
+  const size = { width: 64, height: 64 };
+  it("is under 1% of white on a white page, and a small part of that on a black one in the dark", () => {
+    const onWhite = viewing(scene(rooms["pitch black"], uniformPage(1))).faintest(1, size, false);
+    const onBlack = viewing(scene(rooms["pitch black"], uniformPage(0))).faintest(0, size);
+    expect(onWhite).toBeGreaterThan(0.001);
+    expect(onWhite).toBeLessThan(0.01);
+    expect(onBlack).toBeLessThan(onWhite / 100);
+  });
+  it("grows with stray light, with the viewer's threshold, and for smaller details", () => {
+    const dark = viewing(scene(rooms["pitch black"], uniformPage(0))).faintest(0, size);
+    const office = viewing(scene(rooms["bright office"], uniformPage(0)));
+    expect(office.faintest(0, size)).toBeGreaterThan(dark * 10);
+    expect(office.faintest(0, { width: 1, height: 64 })).toBeGreaterThan(office.faintest(0, size) * 2);
+    const strict = viewing(scene(rooms["bright office"], uniformPage(0), { viewer: { ...typicalViewer, threshold: 2 } }));
+    expect(strict.faintest(0, size) / office.faintest(0, size)).toBeCloseTo(2, 0);
+  });
+});
+
 describe("compensation", () => {
   it("keeps a color that's already as visible as intended", () => {
     const result = viewing(scene(rooms["pitch black"], dark)).compensate(darkPill);
