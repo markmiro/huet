@@ -1,4 +1,5 @@
 import chroma from "chroma-js";
+import { leaner, leanStyles, type LeanSettings } from "./lean";
 import { stepper, type Surface } from "./steps";
 import {
   apcaBackground,
@@ -57,6 +58,13 @@ export interface Theme {
    */
   signalLightness?: { onLight: number; onDark: number };
   /**
+   * Experimental. Makes the hues lean toward the neutral ramp's tint, so they
+   * look like they belong to the theme. When set, a hue also keeps its color at
+   * every amount, where it otherwise blends into the ramp's ends. Images and
+   * SVGs have their own `tint`.
+   */
+  lean?: LeanSettings;
+  /**
    * How images take on the theme. `strength` 0 keeps the originals and 1 (the
    * default) fully adopts the theme. `tint` (0–1, default 1) is how much a
    * tinted neutral ramp also tints saturated colors.
@@ -72,7 +80,7 @@ export interface RecolorSettings {
   tint?: number;
 }
 
-const themeKeys: readonly string[] = ["neutral", "colorModel", "colors", "contrast", "signalLightness", "images", "svgs"];
+const themeKeys: readonly string[] = ["neutral", "colorModel", "colors", "contrast", "signalLightness", "lean", "images", "svgs"];
 const legacyKeys = ["pallet", "ramps", "bgRamp", "bgRampValue", "contrastMultiplier"];
 const isColor = (value: unknown) => typeof value === "string" && chroma.valid(value);
 
@@ -123,6 +131,11 @@ export function checkTheme(value: unknown): asserts value is Theme {
       || !fraction(signalLightness.onLight) || !fraction(signalLightness.onDark))
       fail(`signalLightness must be { onLight, onDark }, each from 0 to 1, got ${JSON.stringify(signalLightness)}`);
   }
+  const { lean } = theme as { lean?: Record<string, unknown> | null };
+  if (lean !== undefined && (typeof lean !== "object" || lean === null
+    || Object.keys(lean).some((key) => key !== "style" && key !== "amount")
+    || !leanStyles.includes(lean.style as never) || (lean.amount !== undefined && !fraction(lean.amount))))
+    fail(`lean must be { style, amount }: one of ${leanStyles.join(", ")}, and a number from 0 to 1, got ${JSON.stringify(lean)}`);
   for (const field of ["images", "svgs"]) {
     const settings = theme[field] as Record<string, unknown> | null | undefined;
     if (settings === undefined) continue;
@@ -157,6 +170,7 @@ export function resolveTheme(theme: Theme, { background = 1 }: BackgroundOptions
     colors: theme.colors,
     contrast: theme.contrast,
     signalLightness: theme.signalLightness,
+    lean: theme.lean,
     background,
   });
 }
@@ -166,6 +180,8 @@ export interface ThemeOptions {
   contrast?: number;
   /** Where explicit hue classes aim. See `Theme`. */
   signalLightness?: { onLight: number; onDark: number };
+  /** Experimental: lean the hues toward the neutral ramp's tint. See `Theme`. */
+  lean?: LeanSettings;
   /** Ramp endpoints. These also bound neutral foreground colors. */
   dark?: string;
   light?: string;
@@ -350,7 +366,7 @@ export function createTheme(options: ThemeOptions = {}) {
   // The configurator resolves one theme on many backgrounds, and a page, its
   // images and the configurator each resolve the theme being edited, so they
   // all share one solver and its caches.
-  const key = JSON.stringify([colorModel, custom, stops, colors, options.contrast, options.signalLightness]);
+  const key = JSON.stringify([colorModel, custom, stops, colors, options.contrast, options.signalLightness, options.lean]);
   let solver = solvers.get(key);
   if (solver) solvers.delete(key);
   else {
@@ -375,18 +391,22 @@ export function createTheme(options: ThemeOptions = {}) {
 function createSolver(
   options: ThemeOptions,
   neutralOf: ReturnType<typeof neutralRampOf>,
-  colors: Readonly<Record<Hue, string>>,
+  given: Readonly<Record<Hue, string>>,
 ) {
   const { custom, stops, dark, light, colorModel } = neutralOf;
   // Everything about the neutral ramp follows from these
   const neutralKey = `${colorModel}:${custom}:${stops}`;
   const { ramp } = shared(`ramp:${neutralKey}`, () => neutralOf);
-  const hueKeys = Object.fromEntries(
-    hues.map((hue) => [hue, `${neutralKey}:${colors[hue]}`]),
-  ) as Record<Hue, string>;
   const neutralLab = shared(`neutral:${neutralKey}`, () =>
     Array.from({ length: 257 }, (_, i) => toOklab(ramp(i / 256))),
   );
+  const lean = options.lean && leaner(given, neutralLab, options.lean);
+  const colors = lean
+    ? Object.freeze(Object.fromEntries(hues.map((hue) => [hue, lean.colorOf(hue)])) as Record<Hue, string>)
+    : given;
+  const hueKeys = Object.fromEntries(
+    hues.map((hue) => [hue, `${neutralKey}:${colors[hue]}`]),
+  ) as Record<Hue, string>;
   // Whether red, green and blue each only grow along the neutral ramp, as on
   // most ramps. Then so does luminance, at any two positions, which is what
   // lets a path along the ramp be bisected.
@@ -642,6 +662,7 @@ function createSolver(
     colors,
     contrast: options.contrast,
     signalLightness: options.signalLightness,
+    lean,
   });
   /**
    * Role colors on `bg` (beside `parent`), as shown. They're chosen for

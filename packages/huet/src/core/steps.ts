@@ -1,5 +1,6 @@
 import chroma from "chroma-js";
 import { fromOklab, lightness, luminance, mix, rgb, textEnd, toOklab } from "./color";
+import { atLuminanceOf, type Lean } from "./lean";
 
 /*
   The solver behind explicit amounts: `huet-bg-25`, `huet-text-red-100`,
@@ -94,9 +95,11 @@ export interface StepOptions {
   contrast?: number;
   /** Where hue steps aim on light and dark backgrounds. */
   signalLightness?: { onLight: number; onDark: number };
+  /** Experimental: gives each hue's color, in place of `colors` blended into the ramp's ends. */
+  lean?: Lean;
 }
 
-export function stepper({ neutral, colorModel, colors, contrast = 1, signalLightness = defaultSignalLightness }: StepOptions) {
+export function stepper({ neutral, colorModel, colors, contrast = 1, signalLightness = defaultSignalLightness, lean }: StepOptions) {
   if (!Number.isFinite(contrast) || contrast < 0 || contrast > 2)
     throw new RangeError("contrast must be between 0 and 2");
   const dark = neutral[0], light = neutral[neutral.length - 1];
@@ -113,14 +116,18 @@ export function stepper({ neutral, colorModel, colors, contrast = 1, signalLight
   const white = chroma.scale([light, dark]).mode("lab").classes(whiteClasses);
   const anchors = new Map<string, string>();
   /** The hue's full-strength target on its ramp, for steps toward the light or dark end. */
-  const anchorOf = (hue: string, lighter: boolean) => {
-    const key = `${hue}:${lighter}`;
+  const anchorOf = (hue: string, lighter: boolean, amount: number) => {
+    const key = lean?.style === "position" ? `${hue}:${lighter}:${amount}` : `${hue}:${lighter}`;
     let anchor = anchors.get(key);
     if (!anchor) {
       if (!(hue in colors)) throw new TypeError(`Unknown ramp: ${hue}`);
       const ramp = chroma.scale([dark, colors[hue], light]).mode("lab").correctLightness();
       const position = lighter ? signalLightness.onDark : signalLightness.onLight;
-      anchors.set(key, (anchor = shadeOf(ramp(position)).hex));
+      anchor = shadeOf(ramp(position)).hex;
+      // The ramp blends the hue into its ends. A leaning hue keeps its color and only takes the ramp's lightness.
+      if (lean) anchor = atLuminanceOf(anchor, lean.colorOf(hue, amount));
+      if (anchors.size >= 512) anchors.clear();
+      anchors.set(key, anchor);
     }
     return anchor;
   };
@@ -184,7 +191,7 @@ export function stepper({ neutral, colorModel, colors, contrast = 1, signalLight
   const hueStep = (parent: Shade, hue: string, amount: number): Shade => {
     const [darkHex, lightHex] = ends;
     const lighter = textEnd(parent.hex, darkHex, lightHex) === lightHex;
-    const [anchorL, a, b] = toOklab(anchorOf(hue, lighter));
+    const [anchorL, a, b] = toOklab(anchorOf(hue, lighter, amount));
     const low = toOklab(darkHex)[0], high = toOklab(lightHex)[0];
     if (Math.abs(high - low) < 1e-7) return parent;
     const [bgL] = toOklab(parent.hex);
