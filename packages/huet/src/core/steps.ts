@@ -1,6 +1,7 @@
 import chroma from "chroma-js";
 import { defaultFlare, flaredLightness, fromOklab, luminance, mix, rgb, textEnd, toOklab } from "./color";
 import { hueSolver, type HueRampSettings } from "./hueRamp";
+import { spreadFill, spreadInk, spreadShare } from "./hueSpread";
 
 /*
   The solver behind explicit amounts: `huet-bg-25`, `huet-text-red-100`,
@@ -104,11 +105,13 @@ export interface StepOptions {
   signalLightness?: { onLight: number; onDark: number };
   /** Experimental: place hues on a ramp through each hue's own color. See `HueRampSettings`. */
   hueRamp?: HueRampSettings;
+  /** Experimental: how far apart in L* hues sit at full strength. See `Theme`. */
+  hueSpread?: number;
   /** Screen flare that amounts are spaced for, as a fraction of white's luminance. See `flaredLightness`. */
   flare?: number;
 }
 
-export function stepper({ neutral, colorModel, colors, contrast = 1, signalLightness = defaultSignalLightness, flare = defaultFlare, hueRamp }: StepOptions) {
+export function stepper({ neutral, colorModel, colors, contrast = 1, signalLightness = defaultSignalLightness, flare = defaultFlare, hueRamp, hueSpread = 0 }: StepOptions) {
   if (!Number.isFinite(contrast) || contrast < 0 || contrast > 2)
     throw new RangeError("contrast must be between 0 and 2");
   if (!Number.isFinite(flare) || flare < 0 || flare > 1)
@@ -218,7 +221,7 @@ export function stepper({ neutral, colorModel, colors, contrast = 1, signalLight
     return shadeOfHex(fromOklab([chosen.oklab[0], a, b]));
   };
 
-  const placed = hueRamp && hueSolver(colors, ends[0], ends[1], hueRamp);
+  const placed = hueRamp && hueSolver(colors, ends[0], ends[1], hueRamp, hueSpread);
 
   /** A step toward the hue's anchor, on the same side as the neutral ramp's text end. */
   const hueStep = (parent: Shade, hue: string, amount: number, use: StepUse): Shade => {
@@ -248,6 +251,15 @@ export function stepper({ neutral, colorModel, colors, contrast = 1, signalLight
       target = fromOklab([targetL, a, b]);
     }
     if (!onSide(target)) target = parent.hex;
+    // Low amounts aim at the shared lightness, and higher ones ever closer to the hue's own.
+    const share = spreadShare(amount);
+    if (hueSpread && share > 0) {
+      const end = lighter ? lightHex : darkHex;
+      const own = use === "ink"
+        ? spreadInk(hue, colors[hue], target, end, lighter, hueSpread)
+        : spreadFill(hue, colors[hue], target, parent.hex, end, lighter, hueSpread);
+      if (onSide(own)) target = mix(target, own, share);
+    }
     let hex = mixSignal(parent.hex, target, amount, lightness);
     if (!onSide(hex)) hex = parent.hex;
     return shadeOfHex(hex);

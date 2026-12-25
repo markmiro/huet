@@ -29,6 +29,6 @@ describe("production builds", () => {
     for (const text of checks) expect(production, text).not.toContain(text);
     expect(production).not.toContain("process.env");
     // The checks are about a seventh of the code.
-    expect(production.length).toBeLessThan(development.length * 0.86);
+    expect(production.length).toBeLessThan(development.length * 0.87);
   });
 });

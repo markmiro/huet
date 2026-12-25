@@ -104,3 +104,27 @@ test("with punchy hues, a hue's editor sets its lightness too", async ({ page })
   await hex.press("Enter");
   await expect.poll(() => hexOf(page, yellow, "backgroundColor")).toBe("#ffd60a");
 });
+
+test("spreading hues sets red text apart from green and leaves the theme's tints", async ({ page }) => {
+  await page.goto("/basic");
+  await page.evaluate(() => localStorage.clear());
+  await page.reload();
+  const dialog = await openConfigurator(page, "Edit Theme");
+  const toggle = dialog.getByRole("switch", { name: "Spread hues", exact: true });
+  const spread = () => page.evaluate(() => JSON.parse(localStorage.getItem("huet-demo:theme") ?? "{}").theme?.hueSpread);
+  const yellow = "#page .huet-bg-yellow-100";
+  const before = await hexOf(page, yellow, "backgroundColor");
+  await expect(toggle).not.toBeChecked();
+
+  await toggle.check();
+  expect(await spread()).toBe(16);
+  // Yellow turns from mustard to yellow: lighter on a white page
+  await expect.poll(async () => contrast("#ffffff", await hexOf(page, yellow, "backgroundColor")))
+    .toBeLessThan(contrast("#ffffff", before) - 15);
+
+  await setLc(page, "Red and green differ by (L*)", 20);
+  expect(await spread()).toBe(20);
+  await toggle.uncheck();
+  expect(await spread()).toBeUndefined();
+  await expect.poll(() => hexOf(page, yellow, "backgroundColor")).toBe(before);
+});

@@ -25,7 +25,7 @@ const kinds = ["iframes", "image-mount", "svgs", "videos"];
 describe("huet/media", () => {
   it("loads only option checks and the color mapping up front", () => {
     // color, steps and theme are huet's core, which a page that themes anything loads anyway.
-    expect(graph("media")).toEqual(["color", "hueRamp", "mapping", "media", "selectors", "steps", "theme"]);
+    expect(graph("media")).toEqual(["color", "hueRamp", "hueSpread", "mapping", "media", "selectors", "steps", "theme"]);
   });
 
   it("loads each kind's mount on its own", () => {

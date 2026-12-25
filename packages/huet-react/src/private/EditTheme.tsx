@@ -176,7 +176,7 @@ const SignalSettings = memo(function SignalSettings({
   );
 });
 
-/** A labeled slider with a number field beside it, for a setting measured in APCA lightness contrast (Lc). */
+/** A labeled slider with a number field beside it, for a setting measured in APCA lightness contrast (Lc) or L*. */
 function LcSetting({
   label,
   value,
@@ -238,6 +238,26 @@ function PunchyHues({ theme, edit }: { theme: Theme; edit: (changes: Partial<The
             checked={settings.withinNeutral}
             onCheckedChange={(withinNeutral) => set({ withinNeutral })}
           />
+        </>
+      )}
+    </div>
+  );
+}
+
+/** What the switch turns on: enough for red and green to look apart on nearly every preset. */
+const usualHueSpread = 16;
+
+/** Experimental: sets hues apart in lightness (the theme's `hueSpread`). Off leaves the field out. */
+function HueSpread({ value, edit }: { value: number | undefined; edit: Edit }) {
+  return (
+    <div className="hc:flex hc:flex-col hc:gap-[.5em]">
+      <Switch label="Spread hues" checked={!!value} onCheckedChange={(on) => edit({ hueSpread: on ? usualHueSpread : undefined })} />
+      {!!value && (
+        <>
+          <p className="huet-text-60 hc:text-[.875em]">
+            Sets red apart from green in lightness, for people with red-green color blindness. Tints stay as they are.
+          </p>
+          <LcSetting label="Red and green differ by (L*)" min={12} max={30} value={value} onChange={(hueSpread) => edit({ hueSpread })} />
         </>
       )}
     </div>
@@ -340,6 +360,7 @@ export default function EditTheme() {
       <Section title="Hues" actions={!theme.hueRamp && <SignalSettings signalLightness={theme.signalLightness} edit={edit} />}>
         <Hues colors={theme.colors} onChange={editColors} withLightness={theme.hueRamp !== undefined} />
         <PunchyHues theme={theme} edit={edit} />
+        <HueSpread value={theme.hueSpread} edit={edit} />
       </Section>
       {Object.keys(pageColors).length > 0 && (
         <Section title="Page colors">

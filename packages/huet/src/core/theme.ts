@@ -1,6 +1,7 @@
 import chroma from "chroma-js";
 import { stepper, type Surface } from "./steps";
 import { hueSolver, type HueRampSettings } from "./hueRamp";
+import { maxHueSpread, spreadInk } from "./hueSpread";
 import {
   apcaBackground,
   apcaY,
@@ -64,6 +65,15 @@ export interface Theme {
    */
   hueRamp?: HueRampSettings;
   /**
+   * Experimental. How far apart red and green sit, in L* from 0 (the default)
+   * to 30, so people with red-green color blindness can tell them apart. Blue
+   * goes deep with red; purple and yellow go light with green. Text only moves
+   * to read better. Amounts up to 30, such as `huet-bg-red-10`, don't change,
+   * and higher ones move gradually. 16 suits most themes, and under 12 doesn't help. With
+   * `hueRamp`, only text and borders move.
+   */
+  hueSpread?: number;
+  /**
    * Screen flare that explicit amounts such as `huet-bg-5` are spaced for,
    * as a fraction of white's luminance, from 0 to 1. Defaults to 0.022.
    * Screens add a little light to every color, which hides small steps near
@@ -87,7 +97,7 @@ export interface RecolorSettings {
   tint?: number;
 }
 
-const themeKeys: readonly string[] = ["neutral", "colorModel", "colors", "contrast", "signalLightness", "hueRamp", "flare", "images", "svgs"];
+const themeKeys: readonly string[] = ["neutral", "colorModel", "colors", "contrast", "signalLightness", "hueRamp", "hueSpread", "flare", "images", "svgs"];
 const legacyKeys = ["pallet", "ramps", "bgRamp", "bgRampValue", "contrastMultiplier"];
 const isColor = (value: unknown) => typeof value === "string" && chroma.valid(value);
 
@@ -150,6 +160,9 @@ export function checkTheme(value: unknown): asserts value is Theme {
       || (hueRamp.withinNeutral !== undefined && typeof hueRamp.withinNeutral !== "boolean"))
       fail(`hueRamp must be { standOff, textContrast, withinNeutral }: an Lc from 0 to 45, an Lc from 30 to 90 and a boolean, got ${JSON.stringify(hueRamp)}`);
   }
+  const { hueSpread } = theme;
+  if (hueSpread !== undefined && !(typeof hueSpread === "number" && hueSpread >= 0 && hueSpread <= maxHueSpread))
+    fail(`hueSpread must be a number from 0 to ${maxHueSpread}, got ${JSON.stringify(hueSpread)}`);
   for (const field of ["images", "svgs"]) {
     const settings = theme[field] as Record<string, unknown> | null | undefined;
     if (settings === undefined) continue;
@@ -185,6 +198,7 @@ export function resolveTheme(theme: Theme, { background = 1 }: BackgroundOptions
     contrast: theme.contrast,
     signalLightness: theme.signalLightness,
     hueRamp: theme.hueRamp,
+    hueSpread: theme.hueSpread,
     flare: theme.flare,
     background,
   });
@@ -197,6 +211,8 @@ export interface ThemeOptions {
   signalLightness?: { onLight: number; onDark: number };
   /** Experimental: place hues on a ramp through each hue's own color. See `Theme`. */
   hueRamp?: HueRampSettings;
+  /** Experimental: how far apart in L* hues sit at full strength. See `Theme`. */
+  hueSpread?: number;
   /** Screen flare explicit amounts are spaced for. See `Theme`. */
   flare?: number;
   /** Ramp endpoints. These also bound neutral foreground colors. */
@@ -383,7 +399,7 @@ export function createTheme(options: ThemeOptions = {}) {
   // The configurator resolves one theme on many backgrounds, and a page, its
   // images and the configurator each resolve the theme being edited, so they
   // all share one solver and its caches.
-  const key = JSON.stringify([colorModel, custom, stops, colors, options.contrast, options.signalLightness, options.hueRamp, options.flare]);
+  const key = JSON.stringify([colorModel, custom, stops, colors, options.contrast, options.signalLightness, options.hueRamp, options.hueSpread, options.flare]);
   let solver = solvers.get(key);
   if (solver) solvers.delete(key);
   else {
@@ -415,9 +431,10 @@ function createSolver(
   const neutralKey = `${colorModel}:${custom}:${stops}`;
   const { ramp } = shared(`ramp:${neutralKey}`, () => neutralOf);
   // With `hueRamp`, each hue's fill and ink come from a ramp through its own color.
-  const placed = options.hueRamp && hueSolver(colors, dark, light, options.hueRamp);
+  const placed = options.hueRamp && hueSolver(colors, dark, light, options.hueRamp, options.hueSpread);
+  const spread = options.hueSpread ?? 0;
   const hueKeys = Object.fromEntries(
-    hues.map((hue) => [hue, `${neutralKey}:${colors[hue]}:${placed ? JSON.stringify(options.hueRamp) : ""}`]),
+    hues.map((hue) => [hue, `${neutralKey}:${colors[hue]}:${placed ? JSON.stringify(options.hueRamp) : ""}:${spread}`]),
   ) as Record<Hue, string>;
   const neutralLab = shared(`neutral:${neutralKey}`, () =>
     Array.from({ length: 257 }, (_, i) => toOklab(ramp(i / 256))),
@@ -580,7 +597,12 @@ function createSolver(
           shared(
             `${hueKeys[hue]}|${bg}`,
             // As `semanticCandidates`, without a list of them for every hue on every surface
-            () => placed ? placed.ink(hue, bg) : select(bg, ramps[hue], roles.muted * budget, (side ??= sideOf(bg))),
+            () => {
+              if (placed) return placed.ink(hue, bg);
+              side ??= sideOf(bg);
+              const shared = select(bg, ramps[hue], roles.muted * budget, side);
+              return spreadInk(hue, colors[hue], shared, side.lighter ? light : dark, side.lighter, spread);
+            },
             roleTokens,
             4096,
           ),
@@ -682,6 +704,7 @@ function createSolver(
     contrast: options.contrast,
     signalLightness: options.signalLightness,
     hueRamp: options.hueRamp,
+    hueSpread: options.hueSpread,
     flare: options.flare,
   });
   /**

@@ -156,3 +156,30 @@ Explicit strengths now step in `flaredLightness()`: L\* of `(Y + f) / (1 + f)`, 
 The same rule applies in both directions, so light mode moves too. Low fills barely change, but middle and high amounts get lighter, because the flare compresses the dark end of the range they're measured across: on white, `huet-text-60` goes from Lc 82 to Lc 74.
 
 Unit tests check that low hue strengths on black and white are comparable in flared L\*, that a theme's `flare` changes the spacing (0 gives plain L\*) and is validated, that plain L\* steps on black are at least 1.5× those on white, and even flared L\* spacing over the whole range. Browser tests measure the Color Contrast form's fills in flared L\*, and check that the configurator's slider respaces the YouTube demo's pills.
+
+## Hue spread (experimental)
+
+Every signal hue aims for one lightness, so equal amounts look equally strong. It also means red and green differ only by hue, which is what people with red-green color blindness can't see. `hueSpread` moves the hues apart in lightness. It's off by default.
+
+Distances below are in OKLab, with full-severity protanopia and deuteranopia simulated by Machado, Oliveira and Fernandes (2009). Each pair counts as easy to tell apart from .08, taking whichever of the two sees it worse. The sample is all 12 presets on light and dark, 24 in all. This is simulation: nobody with color blindness has tried it yet.
+
+| `hueSpread` | Median distance, red and green text | Presets at .08 or more |
+| --- | --- | --- |
+| 0 | .053 | 5 of 24 |
+| 6 | .031 | 3 of 24 |
+| 12 | .068 | 7 of 24 |
+| 14 | .086 | 16 of 24 |
+| 16 | .099 | 21 of 24 |
+| 20 | .114 | 21 of 24 |
+
+**Small spreads make it worse.** With deuteranopia, a red looks lighter than a green of the same lightness. Making red a little deeper first cancels that difference, and only then builds a new one. The other direction, red a little lighter than green, peaks at 4 L\* with a median of .083 and 17 of 24, because it takes away the difference people with protanopia see.
+
+How it works:
+
+- **Order.** Red and blue are the deep hues; green, purple and yellow the light ones, on light and dark backgrounds alike. Putting blue and green on opposite sides also separates them with tritanopia.
+- **Text, borders and outlines** only move away from the background, so none reads worse than without a spread. On light backgrounds red and blue get deeper; on dark ones the others get lighter.
+- **Fills** move both ways on light backgrounds. On dark ones they only move up, so red stays as visible as it was. Yellow goes further than green, to where it's most colorful, and becomes a yellow instead of a mustard. On a light background it covers at most 40% of the way back to the page, so it stays visible on yellow pages.
+- **Amounts up to 30 don't change.** From 30 to 100 the target slides from the shared lightness to the hue's own. Equal amounts stop looking equally strong there, and a yellow fill barely gets stronger from 70 to 100 on light backgrounds.
+- **With `hueRamp`** only text and borders move, since fills are the theme's own colors.
+
+Limits: Orange Boost (light and dark) and Faded Future (dark) don't have enough lightness between their hues and the end of the ramp. Yellow and green text still look alike with red-green color blindness, because both sit on the light side, so status needs an icon or a label as well.

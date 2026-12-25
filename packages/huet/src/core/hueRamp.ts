@@ -1,4 +1,5 @@
-import { apcaFromY, apcaY, contrast, fromOklab, maxChroma, textEnd, toOklab } from "./color";
+import { apcaFromY, apcaY, contrast, fromOklab, lightness, maxChroma, textEnd, toOklab } from "./color";
+import { spreadInk } from "./hueSpread";
 
 /**
  * Experimental: how a theme's hues are placed when it sets `hueRamp`. Each hue
@@ -130,8 +131,9 @@ const fullRange = 90;
  * Hue fills and inks (text, borders, outlines) for a theme's hue anchors and
  * neutral ends, under `settings`. The role colors and the explicit-amount
  * classes both use it, so `text-huet-red` and `huet-text-red-100` agree.
+ * `spread` is the theme's `hueSpread`. Only inks take it: fills keep their own color.
  */
-export function hueSolver(colors: Readonly<Record<string, string>>, dark: string, light: string, settings: HueRampSettings) {
+export function hueSolver(colors: Readonly<Record<string, string>>, dark: string, light: string, settings: HueRampSettings, spread = 0) {
   const { standOff, textContrast, withinNeutral } = { ...defaultHueRamp, ...settings };
   const [lo, hi] = withinNeutral ? [toOklab(dark)[0], toOklab(light)[0]].sort((x, y) => x - y) : [0, 1];
   const range = Math.min(contrast(dark, light), contrast(light, dark));
@@ -146,7 +148,16 @@ export function hueSolver(colors: Readonly<Record<string, string>>, dark: string
     /** The hue at full strength as text or a border on `background`. */
     ink(hue: string, background: string) {
       const ramp = rampOf(hue);
-      return ramp.ink(background, target, ramp.fill(background, standOff), textEnd(background, dark, light) === light);
+      const end = textEnd(background, dark, light), lighter = end === light;
+      const inkOf = (ramp: HueRamp) => ramp.ink(background, target, ramp.fill(background, standOff), lighter);
+      const ink = inkOf(ramp);
+      if (!spread) return ink;
+      // Spread from where the hue would read as well as the one it moves away
+      // from, whose own color may already read past the target. If this hue's
+      // own color is further out still, it stays.
+      const level = Math.max(target, contrast(background, inkOf(rampOf(lighter ? "red" : "green"))));
+      const own = spreadInk(hue, colors[hue], ramp.ink(background, level, background, lighter), end, lighter, spread);
+      return lighter === lightness(own) > lightness(ink) ? own : ink;
     },
   };
 }
