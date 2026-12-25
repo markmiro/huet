@@ -13,7 +13,8 @@
     .huet-surface-yellow,
     .huet-surface-green,
     .huet-surface-blue,
-    .huet-surface-purple
+    .huet-surface-purple,
+    .huet-surface-brand
   ) {
     background-color: var(--huet-background);
     color: var(--huet-foreground);
@@ -46,6 +47,9 @@
   .huet-text-purple {
     color: var(--huet-purple);
   }
+  .huet-text-brand {
+    color: var(--huet-brand);
+  }
 
   :where([data-huet-root]) :where(input, select, textarea, button) {
     font: inherit;
@@ -68,7 +72,8 @@
       .huet-surface-yellow,
       .huet-surface-green,
       .huet-surface-blue,
-      .huet-surface-purple
+      .huet-surface-purple,
+      .huet-surface-brand
     ) {
       background-color: Canvas;
       color: CanvasText;

@@ -1,0 +1,27 @@
+---
+/*
+  What to do when a brand color is also a signal color: the options, each as
+  the same real UI. It mounts one theme per option, and Huet roots can't nest,
+  so it doesn't use the Demo layout, which mounts one on the whole page.
+*/
+import "../styles/demo.css";
+import "../accent/accent.css";
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Accent beside signals · Huet Demo</title>
+  </head>
+  <body>
+    <main class="mx-auto max-w-7xl p-6">
+      <h1 class="mb-4 text-xl font-semibold">When the brand color is also a signal color</h1>
+      <div id="accent"></div>
+    </main>
+    <script>
+      import { start } from "../accent/main";
+      start(document.querySelector<HTMLElement>("#accent")!);
+    </script>
+  </body>
+</html>

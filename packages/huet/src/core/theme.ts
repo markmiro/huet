@@ -18,6 +18,9 @@ import {
 } from "./color";
 export const hues = ["red", "yellow", "green", "blue", "purple"] as const;
 export type Hue = (typeof hues)[number];
+/** The colors a theme can set: the five hues, and `brand`, the product's own color. */
+export type ColorName = Hue | "brand";
+export const colorNames: readonly ColorName[] = [...hues, "brand"];
 /** Interpolation spaces for the neutral ramp. Hue-based models (hcl/lch/oklch/hsl) travel around the hue wheel. */
 export const colorModels = ["oklab", "oklch", "lab", "lch", "hcl", "lrgb", "rgb", "hsl", "hsv", "hsi"] as const;
 export type ColorModel = (typeof colorModels)[number];
@@ -39,8 +42,14 @@ export interface Theme {
   neutral: readonly string[];
   /** How the neutral ramp blends between its colors. Defaults to `"oklab"`. */
   colorModel?: ColorModel;
-  /** Anchors for the signal hues. Missing hues use Huet's defaults. */
-  colors?: Partial<Record<Hue, string>>;
+  /**
+   * Anchors for the signal hues, and `brand`, the product's own color. Missing
+   * hues use Huet's defaults. `brand` has its own classes, such as
+   * `huet-bg-brand-100`, and a full-strength fill is the color exactly as given.
+   * Without it, brand classes use blue. `withBrand` sets it and moves any signal
+   * hue that looks too much like it.
+   */
+  colors?: Partial<Record<ColorName, string>>;
   /**
    * From 0 to 2, defaulting to 1. Below 1, every color fades toward the page
    * background, role colors (`huet-text`, `huet-muted`, …) included, for
@@ -124,7 +133,7 @@ export function checkTheme(value: unknown): asserts value is Theme {
     if (typeof colors !== "object" || colors === null || Array.isArray(colors))
       fail(`colors must be an object like { red: "#d14457" }, got ${JSON.stringify(colors)}`);
     for (const [hue, color] of Object.entries(colors as object)) {
-      if (!hues.includes(hue as Hue)) fail(`colors.${hue} isn't a hue. Hues are ${hues.join(", ")}.`);
+      if (!colorNames.includes(hue as ColorName)) fail(`colors.${hue} isn't a hue. Hues are ${colorNames.join(", ")}.`);
       if (!isColor(color)) fail(`colors.${hue} is ${JSON.stringify(color)}, which isn't a color`);
     }
   }
@@ -207,7 +216,7 @@ export interface ThemeOptions {
   /** Position on the neutral ramp: 0 is dark, 1 is light. */
   background?: number;
   /** Replace anchors, retaining their hue while adapting lightness/chroma. */
-  colors?: Partial<Record<Hue, string>>;
+  colors?: Partial<Record<ColorName, string>>;
 }
 export interface Tokens {
   background: string;
@@ -223,6 +232,8 @@ export interface Tokens {
   green: string;
   blue: string;
   purple: string;
+  /** The brand color as text, or blue's when the theme has no brand. */
+  brand: string;
 }
 export const defaultColors: Readonly<Record<Hue, string>> = {
   red: "#d14457",
@@ -408,7 +419,7 @@ export function createTheme(options: ThemeOptions = {}) {
 function createSolver(
   options: ThemeOptions,
   neutralOf: ReturnType<typeof neutralRampOf>,
-  colors: Readonly<Record<Hue, string>>,
+  colors: Readonly<Record<Hue, string> & { brand?: string }>,
 ) {
   const { custom, stops, dark, light, colorModel } = neutralOf;
   // Everything about the neutral ramp follows from these
@@ -416,6 +427,8 @@ function createSolver(
   const { ramp } = shared(`ramp:${neutralKey}`, () => neutralOf);
   // With `hueRamp`, each hue's fill and ink come from a ramp through its own color.
   const placed = options.hueRamp && hueSolver(colors, dark, light, options.hueRamp);
+  // The brand is always exact, whether or not the signal hues are placed this way.
+  const brand = colors.brand ? hueSolver({ brand: colors.brand }, dark, light, options.hueRamp ?? {}) : undefined;
   const hueKeys = Object.fromEntries(
     hues.map((hue) => [hue, `${neutralKey}:${colors[hue]}:${placed ? JSON.stringify(options.hueRamp) : ""}`]),
   ) as Record<Hue, string>;
@@ -572,7 +585,7 @@ function createSolver(
     const cached = cache.get(key);
     if (cached) return cached;
     let side: ReturnType<typeof sideOf> | undefined;
-    const result = Object.freeze({
+    const solved = {
       ...shared(`${neutralKey}|${bg}|${adjacent}`, () => neutralRoles(bg, adjacent), roleTokens, 4096),
       ...Object.fromEntries(
         hues.map((hue) => [
@@ -586,7 +599,8 @@ function createSolver(
           ),
         ]),
       ),
-    }) as Readonly<Tokens>;
+    } as Omit<Tokens, "brand">;
+    const result = Object.freeze({ ...solved, brand: brand ? brand.ink("brand", bg) : solved.blue });
     // Bound caches for continuously changing backgrounds.
     if (cache.size >= 512) cache.clear();
     cache.set(key, result);
@@ -630,11 +644,12 @@ function createSolver(
   const fullTextRange = range >= roles.muted;
   const readable = (color: string) =>
     Math.max(contrast(color, dark), contrast(color, light)) >= roles.muted;
-  const surface = (parent: string, amount: number | Hue): string => {
+  const surface = (parent: string, amount: number | ColorName): string => {
     const key = parent + ":" + amount;
     const cached = surfaceCache.get(key);
     if (cached) return cached;
     let color: string;
+    if (amount === "brand") return remember(brand ? brand.fill("brand", parent) : surface(parent, "blue"));
     if (typeof amount === "string") {
       if (!hues.includes(amount)) throw new TypeError(`Unknown hue: ${amount}`);
       if (placed) return remember(placed.fill(amount, parent));

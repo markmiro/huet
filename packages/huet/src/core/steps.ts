@@ -30,10 +30,10 @@ export interface Surface extends Shade {
 export type StepUse = "fill" | "ink";
 
 /**
- * `gray` (the neutral ramp, the default), a hue, `white`, or `lift`: the
+ * `gray` (the neutral ramp, the default), a hue, `brand`, `white`, or `lift`: the
  * neutral ramp the other way, away from the end text reads better against.
  */
-export type StepRamp = "gray" | "red" | "yellow" | "green" | "blue" | "purple" | "white" | "lift";
+export type StepRamp = "gray" | "red" | "yellow" | "green" | "blue" | "purple" | "brand" | "white" | "lift";
 
 /** Where each hue's step aims by default, as a position on its dark → hue → light ramp. */
 const defaultSignalLightness = { onLight: 0.49, onDark: 0.49 };
@@ -219,12 +219,17 @@ export function stepper({ neutral, colorModel, colors, contrast = 1, signalLight
   };
 
   const placed = hueRamp && hueSolver(colors, ends[0], ends[1], hueRamp);
+  // The brand is always exact, whether or not the signal hues are placed this way.
+  const brand = colors.brand ? hueSolver(colors, ends[0], ends[1], hueRamp ?? {}) : undefined;
 
   /** A step toward the hue's anchor, on the same side as the neutral ramp's text end. */
   const hueStep = (parent: Shade, hue: string, amount: number, use: StepUse): Shade => {
+    // Themes without a brand use blue for it.
+    if (hue === "brand" && !brand) hue = "blue";
     // With `hueRamp`, full strength is the hue's own fill or ink on this parent.
-    if (placed)
-      return shadeOfHex(mixSignal(parent.hex, use === "ink" ? placed.ink(hue, parent.hex) : placed.fill(hue, parent.hex), amount, lightness));
+    const own = hue === "brand" ? brand : placed;
+    if (own)
+      return shadeOfHex(mixSignal(parent.hex, use === "ink" ? own.ink(hue, parent.hex) : own.fill(hue, parent.hex), amount, lightness));
     const [darkHex, lightHex] = ends;
     const lighter = textEnd(parent.hex, darkHex, lightHex) === lightHex;
     const [anchorL, a, b] = toOklab(anchorOf(hue, lighter));

@@ -1,7 +1,8 @@
 export { hues, colorModels, checkTheme } from "./theme";
-export type { Theme, Hue, ColorModel, BackgroundOptions, RecolorSettings } from "./theme";
+export type { Theme, Hue, ColorName, ColorModel, BackgroundOptions, RecolorSettings } from "./theme";
 export type { HueRampSettings } from "./hueRamp";
 export { themes } from "./themes";
+export { withBrand } from "./brand";
 export { themeCss } from "./css";
 export type { ThemeCssOptions } from "./css";
 export { mountTheme } from "./dom";

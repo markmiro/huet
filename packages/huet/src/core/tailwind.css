@@ -16,6 +16,7 @@
   --color-huet-green: var(--huet-green);
   --color-huet-blue: var(--huet-blue);
   --color-huet-purple: var(--huet-purple);
+  --color-huet-brand: var(--huet-brand);
   /* Neutral contrast steps from the nearest surface, e.g. text-huet-60. */
   --color-huet-0: var(--huet-0);
   --color-huet-5: var(--huet-5);

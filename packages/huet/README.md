@@ -62,7 +62,7 @@ Huet supplies colors. Add padding, border widths/styles, focus behavior, radii, 
 | Part | Values |
 | --- | --- |
 | Property | `bg`, `text`, `border`, `outline`, `ring`, `fill`, `stroke` |
-| Ramp (optional) | `gray`, `red`, `yellow`, `green`, `blue`, `purple`, `white`, and `lift` for `bg` |
+| Ramp (optional) | `gray`, `red`, `yellow`, `green`, `blue`, `purple`, `brand`, `white`, and `lift` for `bg` |
 | Amount | `0`, `5`, `10`, `20`, `30`, `40`, `50`, `60`, `70`, `80`, `90`, `95`, `100` |
 
 Examples: `huet-bg-blue-20`, `huet-text-100`, `huet-border-red-60`, `huet-outline-blue-80`, `huet-ring-60`, `huet-fill-blue-80`.
@@ -264,7 +264,7 @@ A theme is plain JSON, so presets, saved themes, exported files and the [`huet-r
 | --- | --- | --- |
 | `neutral` | required | The neutral ramp: two or more colors, darkest first |
 | `colorModel` | `"oklab"` | How the neutral ramp blends between its colors. See [multi-hue ramps](#multi-hue-ramps) |
-| `colors` | Huet's hues | Anchors for `red`, `yellow`, `green`, `blue` and `purple`. Missing hues use the defaults |
+| `colors` | Huet's hues | Anchors for `red`, `yellow`, `green`, `blue` and `purple`. Missing hues use the defaults. Also `brand`, the product's own color, which falls back to blue. See [brand colors](#brand-colors) |
 | `contrast` | `1` | From 0 to 2. Below 1, every color fades toward the page background, roles (`huet-text`, `huet-muted`, …) included, for dimmed or disabled UI, and so do the images and SVGs that `mountImages` and `mountSvgs` recolor (but not videos or iframes); 0 is the background alone. Above 1, explicit amounts such as `huet-text-60` reach full contrast sooner (at 2, at half the amount) |
 | `signalLightness` | `{ onLight: 0.49, onDark: 0.49 }` | Where hue classes such as `huet-text-red-100` aim at full strength, as a position on each hue's dark → hue → light ramp, on light and on dark backgrounds. Role colors such as `huet-text-red` are chosen for readability instead |
 | `hueRamp` | off | Experimental. When set, each hue keeps its own color as a fill, and its text and borders start from that fill, in place of `signalLightness`. `standOff` (Lc 0 to 45, default 0) is how far a full-strength fill such as `huet-bg-red-100` must stand off its background before it moves; at 0 it's the hue exactly as given. `textContrast` (Lc 30 to 90, default 60) is what hue text, borders and outlines read at. `withinNeutral` (default `false`) keeps hues between the neutral ramp's ends. `{}` turns it on with the defaults |
@@ -296,6 +296,24 @@ colors.update(saved);
 Every function that takes a theme checks it the same way, so a typo or a field from an older format fails loudly instead of being ignored. `themes` has Huet's presets by name: Base, Radioactive, Blueprint, Terminal, Paperback, Deep Dive, Royal Purple, Orange Boost, Faded Future, A Box of Macaroni, Sunset and Astro.
 
 Read the mounted colors with `getComputedStyle()` when a chart needs them. Editing the variables directly doesn't rerun the solver; use `update()`.
+
+### Brand colors
+
+Set `colors.brand` and use the `brand` classes for the product's own color. A full-strength fill, `huet-bg-brand-100`, is the color exactly as given. Text and borders move only as far as they need to be readable. Themes without a brand use blue, so a component written with `brand` classes works in every theme.
+
+A red, yellow or green brand can look like a signal: a red main button beside a red delete button. `withBrand` sets the brand and moves any of those three that's too close to it:
+
+```ts
+import { mountTheme, themes, withBrand } from "huet";
+
+const theme = withBrand({ ...themes.Base, hueRamp: {} }, "#e5252a");
+// theme.colors.red went from #d14457 to a deeper red; everything else stayed
+mountTheme(document.body, theme);
+```
+
+"Too close" is less than 0.08 apart in OKLab, comparing full-strength fills. The closest two hues in any preset are about that far apart. A signal that moves also has to clear the brand as seen with protanopia and deuteranopia. It gets darker first, and turns its hue only when that isn't enough. Without `hueRamp`, Huet sets the lightness of fills itself, so only the hue can turn and red goes toward rose. The result is a plain theme you can check, change or save.
+
+Text needs more than color. Every hue aims for the same contrast, so a red link and a red error look nearly the same on a dark page whatever the theme does. Underline links, and put an icon beside errors and warnings.
 
 ### Without JavaScript
 

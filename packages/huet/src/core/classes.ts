@@ -1,26 +1,26 @@
-import { hues, type Hue } from "./theme";
+import { colorNames, type ColorName } from "./theme";
 export const steps = [0, 5, 10, 25, 50, 75, 100] as const;
-export type Surface = (typeof steps)[number] | Hue;
+export type Surface = (typeof steps)[number] | ColorName;
 type LegacyClass =
   | `huet-surface-${Surface}`
   | "huet-text"
   | "huet-muted"
   | "huet-border"
   | "huet-focus"
-  | `huet-text-${Hue}`;
+  | `huet-text-${ColorName}`;
 const legacyClasses: readonly LegacyClass[] = Object.freeze([
   ...steps.map((x) => `huet-surface-${x}` as const),
-  ...hues.map((x) => `huet-surface-${x}` as const),
+  ...colorNames.map((x) => `huet-surface-${x}` as const),
   "huet-text",
   "huet-muted",
   "huet-border",
   "huet-focus",
-  ...hues.map((x) => `huet-text-${x}` as const),
+  ...colorNames.map((x) => `huet-text-${x}` as const),
 ]);
 /** The amounts classes take: Tailwind's 11 shades on Huet's 0–100 scale, plus both ends. */
 export const amounts = [0, 5, 10, 20, 30, 40, 50, 60, 70, 80, 90, 95, 100] as const;
 export type Amount = (typeof amounts)[number];
-export const rampNames = ["gray", "red", "yellow", "green", "blue", "purple", "white"] as const;
+export const rampNames = ["gray", "red", "yellow", "green", "blue", "purple", "brand", "white"] as const;
 export type RampName = (typeof rampNames)[number];
 /**
  * What a class colors. `ring` sets Tailwind's `--tw-ring-color` and leaves the
@@ -47,7 +47,7 @@ export interface ColorClass {
 }
 export function parseColorClass(value: string): ColorClass | undefined {
   // Literals, not RegExp built from colorProperties: bundlers can't drop a constructed one from code that never parses classes.
-  const match = /^huet-(bg\/)?(bg|text|border|outline|ring|fill|stroke)-(?:(gray|red|yellow|green|blue|purple|white|lift)-)?(0|[1-9]\d?|100)$/.exec(value);
+  const match = /^huet-(bg\/)?(bg|text|border|outline|ring|fill|stroke)-(?:(gray|red|yellow|green|blue|purple|brand|white|lift)-)?(0|[1-9]\d?|100)$/.exec(value);
   if (!match || (match[1] && match[2] === "bg") || (match[3] === "lift" && match[2] !== "bg") || !amounts.includes(Number(match[4]) as Amount)) return;
   return { property: match[2] as ColorProperty, ownBackground: !!match[1],
     ramp: match[3] as ColorClass["ramp"], amount: Number(match[4]) };
@@ -128,7 +128,7 @@ const replacements: Record<string, string> = {
   "huet-text": "text-huet-fg",
   "huet-muted": "text-huet-muted",
   "huet-border": "border-huet-border",
-  ...Object.fromEntries(hues.map((hue) => [`huet-text-${hue}`, `text-huet-${hue}`])),
+  ...Object.fromEntries(colorNames.map((hue) => [`huet-text-${hue}`, `text-huet-${hue}`])),
 };
 /** The closest class amount, rounding ties down. */
 const nearest = (amount: number) =>
@@ -162,7 +162,7 @@ function classError(name: string, solid?: Solid): string | undefined {
   const background = tailwindBackground.exec(base);
   if (background) {
     const token = background[1] ?? background[2] ?? background[3];
-    const suggestion = (hues as readonly string[]).includes(token) ? `huet-bg-${token}-20` :
+    const suggestion = (colorNames as readonly string[]).includes(token) ? `huet-bg-${token}-20` :
       token === "fg" || token === "foreground" ? "huet-bg-100" : token === "background" ? "huet-bg-0" : "huet-bg-20";
     return `Tailwind background utilities paint colors Huet can't track, so colors inside would be solved against the wrong background: ${name}. Use a Huet background class, e.g. "${variants}${suggestion}".`;
   }

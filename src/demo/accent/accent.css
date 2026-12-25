@@ -1,0 +1,13 @@
+/* The comparison's own controls and captions. They sit outside every Huet
+   root, and follow the host page's colors when it sets them. */
+.accent-controls { display: flex; flex-wrap: wrap; gap: 10px 20px; margin-bottom: 20px; font-size: 13px; }
+.accent-controls [role="group"] { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.accent-controls span { margin-right: 4px; color: var(--muted-foreground, #666); }
+.accent-controls button { display: inline-flex; align-items: center; gap: 6px; padding: 4px 9px; border: 1px solid var(--border, #ccc); border-radius: 7px; background: transparent; color: inherit; cursor: pointer; }
+.accent-controls button[aria-pressed="true"] { background: var(--foreground, #111); border-color: var(--foreground, #111); color: var(--background, #fff); }
+.accent-controls i { width: 11px; height: 11px; border-radius: 50%; }
+.accent-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 310px), 1fr)); gap: 24px 16px; }
+.accent-card h3 { margin: 0; font-size: 14px; font-weight: 600; }
+.accent-card > p { margin: 1px 0 8px; font-size: 12.5px; color: var(--muted-foreground, #666); }
+.accent-page { padding: 18px; border: 1px solid var(--border, #ddd); border-radius: 12px; }
+.accent-page :is(button, a) { cursor: pointer; }
