@@ -82,10 +82,12 @@ export function widen(
   const page = ramp(at);
   const lightText = textEnd(page, dark, light) === light;
   const grow = (by: number) => ({ black: mix(dark, "#000000", by), white: mix(light, "#ffffff", by) });
-  const stopsOf = ({ black, white }: { black: string; white: string }) => [black, ...middle, white];
-  /** Position on the wide ramp of a position on the theme's own. */
-  const count = middle.length + 1;
-  const start = (1 + at * (middle.length - 1)) / count;
+  // An end that's already black or white has nowhere to grow.
+  const [growsDark, growsLight] = [middle[0] !== "#000000", middle[middle.length - 1] !== "#ffffff"];
+  const stopsOf = ({ black, white }: { black: string; white: string }) =>
+    [...(growsDark ? [black] : []), ...middle, ...(growsLight ? [white] : [])];
+  // Stops are evenly spaced, so this is where the page sits between the new ends.
+  const start = (Number(growsDark) + at * (middle.length - 1)) / (middle.length - 1 + Number(growsDark) + Number(growsLight));
 
   // How far the page has to move, worked out at full strength so that it moves
   // one way, evenly, as contrast rises.
