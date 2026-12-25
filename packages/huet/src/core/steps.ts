@@ -29,7 +29,7 @@ export interface Surface extends Shade {
 export type StepRamp = "gray" | "red" | "yellow" | "green" | "blue" | "purple" | "white";
 
 /** Where each hue's step aims by default, as a position on its dark → hue → light ramp. */
-const defaultSignalLightness = { onLight: 0.49, onDark: 0.49 };
+export const defaultSignalLightness = { onLight: 0.49, onDark: 0.49 };
 /** OKLab chroma distance from the neutral ramp below which a parent counts as neutral. */
 const minTint = 0.004;
 /** The `white` ramp's bands: light, then dark past 70% of the way up the ramp. */

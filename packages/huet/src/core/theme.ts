@@ -1,5 +1,6 @@
 import chroma from "chroma-js";
-import { stepper, type Surface } from "./steps";
+import { defaultSignalLightness, stepper, type StepRamp, type Surface } from "./steps";
+import { highContrastOf, inkAmount, inkLightness, strongHues, strongRoles, widen } from "./highContrast";
 import {
   apcaBackground,
   apcaY,
@@ -44,8 +45,10 @@ export interface Theme {
    * From 0 to 2, defaulting to 1. Below 1, every color fades toward the page
    * background, role colors (`huet-text`, `huet-muted`, …) included, for
    * dimmed or disabled UI, and so do images and SVGs that `mountImages` and
-   * `mountSvgs` recolor. Above 1, explicit amounts such as `huet-text-60`
-   * reach full contrast sooner: at 2, at half the amount.
+   * `mountSvgs` recolor. Above 1 is high contrast: the neutral ramp grows past
+   * the theme's own ends, reaching black and white at 2, text goes all the way
+   * to them, and quieter text and lines get stronger. The page background only
+   * moves if black or white text can't reach Lc 90 on it.
    */
   contrast?: number;
   /**
@@ -162,7 +165,7 @@ export function resolveTheme(theme: Theme, { background = 1 }: BackgroundOptions
 }
 
 export interface ThemeOptions {
-  /** Global contrast multiplier for explicit relative-color classes: 0–2. */
+  /** From 0 to 2. See `Theme`. */
   contrast?: number;
   /** Where explicit hue classes aim. See `Theme`. */
   signalLightness?: { onLight: number; onDark: number };
@@ -216,6 +219,8 @@ const candidate = (color: string) => candidateOf(color, apcaY(color), luminance(
  * on light backgrounds than on dark ones.)
  */
 const roles = { foreground: 90, muted: 60, disabled: 40, border: 30, disabledBorder: 15 } as const;
+/** What a color is for: a background, or text, a border, an outline or an icon. High contrast strengthens inks only. */
+export type StepUse = "fill" | "ink";
 /**
  * The candidate nearest the target without falling short, or the strongest one.
  * With `side`, only candidates on that side of the background's luminance
@@ -336,21 +341,35 @@ export function neutralRampOf(options: Pick<ThemeOptions, "dark" | "light" | "ne
       throw new RangeError("Mix amount must be between 0 and 1");
     return custom ? (hexes[Math.floor(t * 10000)] ??= scale(t).hex()) : mix(dark, light, t);
   };
-  return { custom, stops, dark, light, colorModel, ramp };
+  // Explicit amounts. Plain OKLab ramps keep the original solver's CIELAB ramp.
+  const stepModel: string = custom ? colorModel : "lab";
+  return { custom, stops, dark, light, colorModel, stepModel, ramp };
+}
+type NeutralOf = ReturnType<typeof neutralRampOf>;
+/** The neutral ramp and page background as shown: the theme's own up to contrast 1, and wider above it. */
+function shownNeutral(own: NeutralOf, position: number, more: number): { neutral: NeutralOf; background?: string } {
+  if (!more) return { neutral: own };
+  return shared(`wide:${own.colorModel}:${own.custom}:${own.stops}:${position}:${more}`, () => {
+    const { colors, colorModel, background } = widen(own, position, more);
+    const neutral = neutralRampOf({ neutral: { colors, colorModel: colorModel as ColorModel } });
+    return { neutral: { ...neutral, stepModel: own.custom ? neutral.stepModel : own.stepModel }, background };
+  });
 }
 /** Solvers by everything but the background, most recent last. */
 const solvers = new Map<string, ReturnType<typeof createSolver>>();
 /** The solver behind `resolveTheme`. Internal: tests exercise it directly. */
 export function createTheme(options: ThemeOptions = {}) {
-  const neutralOf = neutralRampOf(options);
-  const { custom, stops, colorModel } = neutralOf;
+  const own = neutralRampOf(options);
+  const { neutral: neutralOf, background: shown } = shownNeutral(own, options.background ?? 1, highContrastOf(options.contrast));
+  const { custom, stops, colorModel, stepModel } = neutralOf;
   const colors = Object.freeze({ ...defaultColors, ...options.colors });
   for (const color of Object.values(colors)) rgb(color);
-  // Only the page background and `root` depend on where the background sits.
+  // Only the page background and `root` depend on where the background sits,
+  // up to contrast 1. Above it, the ramp's ends can too.
   // The configurator resolves one theme on many backgrounds, and a page, its
   // images and the configurator each resolve the theme being edited, so they
   // all share one solver and its caches.
-  const key = JSON.stringify([colorModel, custom, stops, colors, options.contrast, options.signalLightness]);
+  const key = JSON.stringify([colorModel, stepModel, custom, stops, colors, options.contrast, options.signalLightness]);
   let solver = solvers.get(key);
   if (solver) solvers.delete(key);
   else {
@@ -359,14 +378,15 @@ export function createTheme(options: ThemeOptions = {}) {
   }
   solvers.set(key, solver);
   const { tokens, steps, ...rest } = solver;
-  const background = solver.ramp(options.background ?? 1);
+  const background = shown ?? solver.ramp(options.background ?? 1);
   return Object.freeze({
     background,
     ...rest,
+    /** The theme's own ramp, which high contrast extends to `dark` and `light`. */
+    neutral: Object.freeze({ colors: own.stops, colorModel: own.colorModel }) as Readonly<Required<NeutralRamp>>,
     /** Role colors on `bg`, the page background by default, beside `adjacent`. */
     tokens: (bg = background, adjacent = bg) => tokens(bg, adjacent),
     root: steps.surfaceOf(background),
-    step: steps.step,
     surfaceOf: steps.surfaceOf,
     derive: steps.derive,
   });
@@ -377,7 +397,10 @@ function createSolver(
   neutralOf: ReturnType<typeof neutralRampOf>,
   colors: Readonly<Record<Hue, string>>,
 ) {
-  const { custom, stops, dark, light, colorModel } = neutralOf;
+  const { custom, stops, dark, light, colorModel, stepModel } = neutralOf;
+  const more = highContrastOf(options.contrast);
+  /** A role's target Lc at this contrast. */
+  const targetOf = (role: keyof typeof strongRoles) => roles[role] + (strongRoles[role] - roles[role]) * more;
   // Everything about the neutral ramp follows from these
   const neutralKey = `${colorModel}:${custom}:${stops}`;
   const { ramp } = shared(`ramp:${neutralKey}`, () => neutralOf);
@@ -487,6 +510,16 @@ function createSolver(
   // deliberately lower the signal hues' targets along with it.
   const range = Math.min(contrast(dark, light), contrast(light, dark));
   const budget = Math.min(1, range / roles.foreground);
+  /** The Lc signal hues aim for on `bg`. */
+  const hueTarget = (bg: string) => {
+    const usual = roles.muted * budget;
+    if (!more) return usual;
+    // High contrast widens the range, which the surface may not have room for, so
+    // the hues then follow what it can reach, like muted text.
+    const end = textEnd(bg, dark, light);
+    const strong = strongHues[end === light ? "onDark" : "onLight"];
+    return usual + (strong * Math.min(budget, contrast(bg, end) / roles.foreground) - usual) * more;
+  };
   // Steps are computed as far as they're read, and shared by surfaces on the
   // same background.
   const paths = new Map<string, Steps>();
@@ -538,14 +571,14 @@ function createSolver(
     if (cached) return cached;
     let side: ReturnType<typeof sideOf> | undefined;
     const result = Object.freeze({
-      ...shared(`${neutralKey}|${bg}|${adjacent}`, () => neutralRoles(bg, adjacent), roleTokens, 4096),
+      ...shared(`${neutralKey}|${more}|${bg}|${adjacent}`, () => neutralRoles(bg, adjacent), roleTokens, 4096),
       ...Object.fromEntries(
         hues.map((hue) => [
           hue,
           shared(
-            `${hueKeys[hue]}|${bg}`,
+            `${hueKeys[hue]}|${more}|${bg}`,
             // As `semanticCandidates`, without a list of them for every hue on every surface
-            () => select(bg, ramps[hue], roles.muted * budget, (side ??= sideOf(bg))),
+            () => select(bg, ramps[hue], hueTarget(bg), (side ??= sideOf(bg))),
             roleTokens,
             4096,
           ),
@@ -564,30 +597,33 @@ function createSolver(
     const end = textEnd(bg, dark, light);
     const steps = stepsTo(bg, end);
     const onBg: Measure = (path, i) => path.lc(i);
+    const reach = steps.rising ? firstRising : first;
     // Where the background can't reach Lc 90, the roles keep their proportions of
     // what it can reach, so they stay distinct and ordered on narrow ramps.
-    const fg = Math.min(contrast(bg, end), roles.foreground);
-    const share = (role: number) => (fg * role) / roles.foreground;
+    const available = contrast(bg, end);
+    const fg = Math.min(available, roles.foreground);
+    const share = (role: keyof typeof strongRoles) => (fg * targetOf(role)) / roles.foreground;
+    // High contrast text takes all the background allows.
+    const text = more === 1 ? end : reach(steps, onBg, fg + (available - fg) * more) ?? end;
     // A border also outlines the surface against its parent. When the text's side
     // can't reach the target against both, the other side may.
     const beside = apcaBackground(apcaY(adjacent));
     const outline: Measure =
       adjacent === bg ? onBg : (path, i) => Math.min(path.lc(i), lcOn(beside, path.y(i)));
-    const reach = steps.rising ? firstRising : first;
     // Against the parent, Lc only grows if the path moves away from it too.
     const outlineRises = adjacent === bg || (end === dark ? beside.y >= steps.y(1) : beside.y <= steps.y(1));
-    let border = (steps.rising && outlineRises ? firstRising : first)(steps, outline, share(roles.border));
+    let border = (steps.rising && outlineRises ? firstRising : first)(steps, outline, share("border"));
     if (border === undefined) {
       const other = stepsTo(bg, end === light ? dark : light);
-      border = first(other, outline, share(roles.border)) ?? strongest([steps, other], outline);
+      border = first(other, outline, share("border")) ?? strongest([steps, other], outline);
     }
     return {
       background: bg,
-      foreground: reach(steps, onBg, fg) ?? end,
-      muted: reach(steps, onBg, share(roles.muted)) ?? end,
+      foreground: text,
+      muted: reach(steps, onBg, share("muted")) ?? end,
       border,
-      disabled: reach(steps, onBg, share(roles.disabled)) ?? end,
-      disabledBorder: reach(steps, onBg, share(roles.disabledBorder)) ?? end,
+      disabled: reach(steps, onBg, share("disabled")) ?? end,
+      disabledBorder: reach(steps, onBg, share("disabledBorder")) ?? end,
     };
   }
   const surfaceCache = new Map<string, string>();
@@ -634,15 +670,39 @@ function createSolver(
     surfaceCache.set(key, color);
     return color;
   };
-  const neutralRamp: Readonly<Required<NeutralRamp>> = Object.freeze({ colors: stops, colorModel });
-  // Explicit amounts. Plain OKLab ramps keep the original solver's CIELAB ramp.
-  const steps = stepper({
+  // Above 1, the ramp is wider instead of the amounts larger, so the steps stay at 1.
+  const stepOptions = {
     neutral: stops,
-    colorModel: custom ? colorModel : "lab",
+    colorModel: stepModel,
     colors,
-    contrast: options.contrast,
+    contrast: Math.min(1, options.contrast ?? 1),
     signalLightness: options.signalLightness,
-  });
+  };
+  const steps = stepper(stepOptions);
+  // In high contrast, hue text and lines aim further from the background than fills do.
+  const inkSteps = more
+    ? stepper({ ...stepOptions, signalLightness: inkLightness(options.signalLightness ?? defaultSignalLightness, more) })
+    : steps;
+  /** The color `amount` (0–100) away from `parent`, for a `use`. */
+  const step = (parent: Surface, amount: number, ramp?: StepRamp, use: StepUse = "fill"): Surface => {
+    if (use === "fill" || !more) return steps.step(parent, amount, ramp);
+    let low = inkAmount(amount, more);
+    let ink = inkSteps.step(parent, low, ramp);
+    if (amount <= 0 || ramp === "white") return ink;
+    // No line or text is fainter than the border role is at contrast 1. On dark
+    // surfaces, low amounts would be: equal steps in L* are worth less Lc there.
+    const available = contrast(parent.hex, textEnd(parent.hex, dark, light));
+    const floor = Math.min(roles.border, (available * roles.border) / roles.foreground) * more;
+    if (contrast(parent.hex, ink.hex) >= floor) return ink;
+    ink = inkSteps.step(parent, 100, ramp);
+    for (let i = 0, high = 100; i < 8; i++) {
+      const middle = (low + high) / 2;
+      const between = inkSteps.step(parent, middle, ramp);
+      if (contrast(parent.hex, between.hex) >= floor) [high, ink] = [middle, between];
+      else low = middle;
+    }
+    return ink;
+  };
   /**
    * Role colors on `bg` (beside `parent`), as shown. They're chosen for
    * readability at full contrast, then fade with the theme's contrast below 1
@@ -655,7 +715,7 @@ function createSolver(
       Object.entries(full).map(([key, value]) => [key, key === "background" ? bg.hex : steps.shown(bg, value)]),
     )) as Readonly<Tokens>;
   };
-  return { dark, light, neutral: neutralRamp, colors, ramp, tokens, tokensOn, surface, steps };
+  return { dark, light, colors, ramp, tokens, tokensOn, surface, steps, step };
 }
 export type ResolvedTheme = ReturnType<typeof createTheme>;
 /** Role tokens as `--huet-*` custom properties: `disabledBorder` is `--huet-disabled-border`. */

@@ -9,7 +9,7 @@ export const contrastSteps = amounts;
 /** `--huet-<step>`: each contrast step away from `background`. */
 export function stepVariables(theme: ResolvedTheme, background: Surface): Record<string, string> {
   return Object.fromEntries(
-    contrastSteps.map((step) => [`--huet-${step}`, theme.step(background, step).hex]),
+    contrastSteps.map((step) => [`--huet-${step}`, theme.step(background, step, "gray", "ink").hex]),
   );
 }
 

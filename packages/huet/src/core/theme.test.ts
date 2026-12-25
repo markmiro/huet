@@ -147,7 +147,8 @@ describe("readability", () => {
   it("keeps the same disabled share on light and dark presets and their surfaces", () => {
     for (const name of ["Base", "Sunset", "Orange Boost", "A Box of Macaroni"] as const) {
       const shares = [0, 1].flatMap((background) => {
-        const r = resolveTheme(themes[name], { background });
+        // High contrast has shares of its own
+        const r = resolveTheme({ ...themes[name], contrast: 1 }, { background });
         return [r.root, r.step(r.root, 20, "blue"), r.step(r.root, 100)].map((surface) => {
           const t = r.tokensOn(surface);
           const fg = contrast(t.background, t.foreground);

@@ -263,7 +263,7 @@ A theme is plain JSON, so presets, saved themes, exported files and the [`huet-r
 | `neutral` | required | The neutral ramp: two or more colors, darkest first |
 | `colorModel` | `"oklab"` | How the neutral ramp blends between its colors. See [multi-hue ramps](#multi-hue-ramps) |
 | `colors` | Huet's hues | Anchors for `red`, `yellow`, `green`, `blue` and `purple`. Missing hues use the defaults |
-| `contrast` | `1` | From 0 to 2. Below 1, every color fades toward the page background, roles (`huet-text`, `huet-muted`, …) included, for dimmed or disabled UI, and so do the images and SVGs that `mountImages` and `mountSvgs` recolor (but not videos or iframes); 0 is the background alone. Above 1, explicit amounts such as `huet-text-60` reach full contrast sooner (at 2, at half the amount) |
+| `contrast` | `1` | From 0 to 2. Below 1, every color fades toward the page background, roles (`huet-text`, `huet-muted`, …) included, for dimmed or disabled UI, and so do the images and SVGs that `mountImages` and `mountSvgs` recolor (but not videos or iframes); 0 is the background alone. Above 1 is [high contrast](#high-contrast) |
 | `signalLightness` | `{ onLight: 0.49, onDark: 0.49 }` | Where hue classes such as `huet-text-red-100` aim at full strength, as a position on each hue's dark → hue → light ramp, on light and on dark backgrounds. Role colors such as `huet-text-red` are chosen for readability instead |
 | `images` | `{ strength: 1, tint: 1 }` | How `mountImages`, `mountSvgs`, `mountVideos`, `mountIframes` and `recolorImage` apply the theme. `strength` 0 keeps the originals; `tint` is how much a tinted neutral ramp also tints saturated colors |
 
@@ -292,6 +292,35 @@ colors.update(saved);
 Every function that takes a theme checks it the same way, so a typo or a field from an older format fails loudly instead of being ignored. `themes` has Huet's presets by name: Base, Radioactive, Blueprint, Terminal, Paperback, Deep Dive, Royal Purple, Orange Boost, Faded Future, A Box of Macaroni, Sunset and Astro.
 
 Read the mounted colors with `getComputedStyle()` when a chart needs them. Editing the variables directly doesn't rerun the solver; use `update()`.
+
+### High contrast
+
+Between 1 and 2, `contrast` takes a theme past its own colors. At 2:
+
+- Text is black or white, even on themes whose neutral ramp stops well short of either. Dark surfaces on light pages, and light ones on dark pages, get the same.
+- Quieter text, borders and hue text get stronger and keep the theme's tint. `huet-text-60` is still quieter than `huet-text-100`, and no line is fainter than Lc 30, or a third of what its surface allows.
+- Fills keep their amounts, so text on a card doesn't lose contrast to a darker card.
+- The page background stays where the theme has it, unless even black or white can't reach Lc 90 on it. Then it moves away from the text just far enough, keeping its hue. Orange Boost's light page turns from orange to pale orange; its dark page doesn't change.
+
+Images, SVGs, videos and iframes keep the theme's usual colors.
+
+Huet doesn't read the system setting itself, the same as with dark mode. Follow `prefers-contrast` where you mount the theme:
+
+```ts
+const more = matchMedia("(prefers-contrast: more)");
+const shown = (): Theme => (more.matches ? { ...theme, contrast: 2 } : theme);
+
+const colors = mountTheme(document.body, shown());
+more.addEventListener("change", () => colors.update(shown()));
+```
+
+or in a stylesheet, without JavaScript:
+
+```ts
+const css =
+  themeCss(theme) +
+  `@media (prefers-contrast: more) { ${themeCss({ ...theme, contrast: 2 })} }`;
+```
 
 ### Without JavaScript
 

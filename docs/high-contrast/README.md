@@ -1,6 +1,6 @@
 # High contrast
 
-> **Proposal.** This describes the API as if it were implemented. None of it exists yet. The pictures come from a prototype that runs the real `huet/core` solver from `master` and fakes the proposed behavior on top. Use these pages to judge whether the API is small enough.
+> **Proposal.** This describes the API as if it were implemented. Only the first part of [contrast above 1](contrast.md#how-the-ramp-extends), extending the ramp, exists so far. The pictures come from a prototype that runs the real `huet/core` solver from `master` and fakes the proposed behavior on top. Use these pages to judge whether the API is small enough.
 
 Huet handles three requests from the user's system:
 
@@ -20,7 +20,7 @@ In "more," fills that only marked off regions fade, and 1px lines take their pla
 
 | Addition | Kind | Use it when |
 | --- | --- | --- |
-| `contrast` from 0 to 2 (today 0 to 1) | `createTheme` option | Always. Map it from the user's preference |
+| `contrast` from 0 to 2 | `createTheme` option | Always. Map it from the user's preference |
 | `huet-split` | Class | A container's children tile edge to edge (app shell, panes, table rows) |
 | `huet-role-state`, `huet-role-data` | Classes | Rarely. Only when ARIA can't say what a fill means |
 | `{ audit: true }` | `mountTheme` option | In tests. It turns risky patterns into errors |

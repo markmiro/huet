@@ -116,7 +116,7 @@ const BaseColorSettings = memo(function BaseColorSettings({
       />
       {contrast > 1 && (
         <p className="huet-text-red-100 hc:text-[.875em]">
-          Above 100%, contrast amounts reach full strength sooner, which can look harsh.
+          Above 100% is high contrast: text goes past the theme's colors, to black or white at 200%.
         </p>
       )}
       {changed > 0 && (
