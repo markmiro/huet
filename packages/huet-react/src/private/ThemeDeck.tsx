@@ -56,7 +56,9 @@ function chipColors(theme: Theme, background: number) {
 }
 
 const sheet = "hc:absolute hc:rounded-[.375em] hc:pointer-events-auto";
-const sheetShadow = "hc:shadow-[0_0_0_.5px_rgb(0_0_0/.25),0_1px_4px_rgb(0_0_0/.3)]";
+/** An outline, then a shadow on the next blade only. All around, they'd pile up into a dark halo on the page. */
+const sheetShadow =
+  "hc:shadow-[0_0_0_.5px_rgb(0_0_0/.25),0_1px_4px_rgb(0_0_0/.3),.5em_0_.3em_-.35em_rgb(0_0_0/.6),.8em_0_.8em_-.4em_rgb(0_0_0/.75)]";
 
 /** The listed themes. An edited theme stands in for the one it came from. */
 function useDeckThemes() {
@@ -119,10 +121,11 @@ export default function ThemeDeck({ onEdit }: { onEdit: () => void }) {
                 sheet,
                 sheetShadow,
                 "hc:flex hc:flex-col hc:cursor-pointer hc:bg-[#fff]",
-                "hc:transition-transform hc:duration-300 hc:ease-out hc:motion-reduce:transition-none",
-                // Each blade opens from behind the cover
+                "hc:transition-[transform,box-shadow] hc:duration-300 hc:ease-out hc:motion-reduce:transition-none",
+                // Each blade opens from behind the cover, where their shadows would pile up
                 "hc:transform-[rotate(var(--angle))_translateY(var(--pull))]",
                 "hc:group-data-starting-style:transform-[rotate(var(--closed))] hc:group-data-ending-style:transform-[rotate(var(--closed))]",
+                "hc:group-data-starting-style:shadow-none hc:group-data-ending-style:shadow-none",
                 "hc:[--pull:0em] hc:hover:[--pull:-.5em] hc:data-checked:[--pull:var(--picked)]",
               )}
               style={
@@ -180,7 +183,17 @@ export default function ThemeDeck({ onEdit }: { onEdit: () => void }) {
   );
 }
 
-const sheetRect = { x: -width / 2, y: -reach, width, height: reach + tail, rx: 0.6, stroke: "#000", strokeOpacity: 0.35, strokeWidth: 0.12 };
+const miniShape = { x: -width / 2, y: -reach, width, height: reach + tail, rx: 0.6 };
+
+/** A blade or the cover, with its shadow on the next blade. */
+function MiniSheet({ fill }: { fill: string }) {
+  return (
+    <>
+      <rect {...miniShape} x={miniShape.x + 0.55} fillOpacity={0.55} />
+      <rect {...miniShape} fill={fill} stroke="#000" strokeOpacity={0.35} strokeWidth={0.12} />
+    </>
+  );
+}
 
 /** Memoized: the button renders with every edit, which changes one blade at most. */
 const MiniBlade = React.memo(function MiniBlade({
@@ -196,7 +209,7 @@ const MiniBlade = React.memo(function MiniBlade({
 }) {
   return (
     <g transform={`rotate(${angle}) translate(0 ${isPicked ? -pull : 0})`}>
-      <rect {...sheetRect} fill="#fff" />
+      <MiniSheet fill="#fff" />
       {chipColors(theme, background).map((color, index) => (
         <rect
           key={index}
@@ -239,7 +252,7 @@ export function MiniDeck({ rivet }: { rivet: string }) {
         ))
         .reverse()}
       <g transform={`rotate(${coverAngle})`}>
-        <rect {...sheetRect} fill="currentColor" />
+        <MiniSheet fill="currentColor" />
         <circle r={1.1} fill={rivet} />
       </g>
     </svg>

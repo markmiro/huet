@@ -296,10 +296,10 @@ describe("EmbeddedThemeConfigurator modes", () => {
 
   it("the button's deck has a blade per theme on the page's background, with the current one pulled out", async () => {
     const { button, unmount } = await trigger("contrast", 0);
-    // Drawn last to first, then the cover
+    // Drawn last to first, then the cover. In each: its shadow, its paper, then its chips.
     const [cover, ...blades] = [...button.querySelectorAll("svg > g")].reverse();
-    expect(cover.querySelector("rect")!.getAttribute("fill")).toBe("currentColor");
-    const tips = blades.map((blade) => blade.querySelectorAll("rect")[1].getAttribute("fill"));
+    expect(cover.querySelectorAll("rect")[1].getAttribute("fill")).toBe("currentColor");
+    const tips = blades.map((blade) => blade.querySelectorAll("rect")[2].getAttribute("fill"));
     expect(tips).toEqual(Object.values(themes).map(({ neutral }) => neutral[0]));
     const pulled = blades.map((blade) => !blade.getAttribute("transform")!.endsWith("translate(0 0)"));
     expect(pulled).toEqual(Object.keys(themes).map((name) => name === "Base"));
