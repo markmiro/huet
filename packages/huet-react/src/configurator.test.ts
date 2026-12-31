@@ -1,6 +1,5 @@
 // @vitest-environment happy-dom
 import { compile, optimize } from "@tailwindcss/node";
-import chroma from "chroma-js";
 import { readFileSync, readdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -295,16 +294,15 @@ describe("EmbeddedThemeConfigurator modes", () => {
     await unmount();
   });
 
-  it("contrast's mini map lists colors by contrast with the button's fill", async () => {
-    const { button, style, unmount } = await trigger("contrast");
-    // Distance in CIE L*, as the mini map sorts by
-    const lightness = (color: string) => chroma(color).get("lab.l");
-    const fill = lightness(style("--trigger-bg"));
-    const distances = [...button.querySelectorAll<HTMLElement>("[title]")].map((dot) =>
-      Math.abs(lightness(dot.style.backgroundColor) - fill),
-    );
-    expect(distances.length).toBeGreaterThan(1);
-    expect(distances).toEqual([...distances].sort((a, b) => b - a));
+  it("the button's deck has a blade per theme on the page's background, with the current one pulled out", async () => {
+    const { button, unmount } = await trigger("contrast", 0);
+    // Drawn last to first, then the cover. In each: its shadow, its paper, then its chips.
+    const [cover, ...blades] = [...button.querySelectorAll("svg > g")].reverse();
+    expect(cover.querySelectorAll("rect")[1].getAttribute("fill")).toBe("currentColor");
+    const tips = blades.map((blade) => blade.querySelectorAll("rect")[2].getAttribute("fill"));
+    expect(tips).toEqual(Object.values(themes).map(({ neutral }) => neutral[0]));
+    const pulled = blades.map((blade) => !blade.getAttribute("transform")!.endsWith("translate(0 0)"));
+    expect(pulled).toEqual(Object.keys(themes).map((name) => name === "Base"));
     await unmount();
   });
 });

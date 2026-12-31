@@ -22,7 +22,7 @@ const PREFIX = "huet:";
 const LEGACY_PREFIX = "useBrowserState_huet_";
 // Settings the configurator no longer has. The edited theme and the theme
 // list now belong to the host page, through `value` and `themes`.
-const REMOVED_KEYS = ["themer:showHelp", "theme", "themes"];
+const REMOVED_KEYS = ["themer:showHelp", "theme", "themes", "embedded:currentTab"];
 const SAVE_DELAY = 500;
 
 /** Turns a stored JSON value into `T`, or returns `undefined` if it's invalid. */
