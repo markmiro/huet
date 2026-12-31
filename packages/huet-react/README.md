@@ -80,7 +80,7 @@ The panel remembers only its own UI state (which tab is open, whether it's colla
 
 ![The theme button open: a color deck fanned out over the page, with one blade per theme](https://raw.githubusercontent.com/markmiro/huet/master/docs/screenshots/theme-deck.png)
 
-`EmbeddedThemeConfigurator` is a theme picker you place anywhere in your layout, such as a toolbar. Its button is a small color deck in the current theme's hues. Clicking it fans out the full deck, with a blade for each of `themes`. From its tip, a blade shows the page's background in that theme, the theme's five hues, and its text color. Picking a blade applies the theme and leaves the deck open, so people can try several; arrow keys flip through them. The cover names the picked theme, or the one under the pointer.
+`EmbeddedThemeConfigurator` is a theme picker you place anywhere in your layout, such as a toolbar. Its button is a miniature color deck, with a blade for each of `themes` and the current one pulled out. Clicking it fans out the full-size deck to pick from. From its tip, a blade shows the page's background in that theme, the theme's five hues, and its text color. Picking a blade applies the theme and leaves the deck open, so people can try several; arrow keys flip through them. The cover names the picked theme, or the one under the pointer.
 
 **Edit**, on the cover, opens the configurator in a popover with two tabs:
 

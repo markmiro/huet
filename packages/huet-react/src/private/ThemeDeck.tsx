@@ -45,7 +45,15 @@ function deckBox(count: number) {
   return { width: Math.max(...xs) - left, height: Math.max(...ys) - top, x: -left, y: -top };
 }
 
-const themeHues = (theme: Theme) => hues.map((hue) => theme.colors?.[hue] ?? defaultColors[hue]);
+/** Heights of a chip and of the paper around it. */
+const chip = 2.25;
+const paper = 0.125;
+
+/** A blade's chips, from its tip: the page's background, the theme's hues, and its text color. */
+function chipColors(theme: Theme, background: number) {
+  const { root, step } = resolveTheme(theme, { background });
+  return [root.hex, ...hues.map((hue) => theme.colors?.[hue] ?? defaultColors[hue]), step(root, 100).hex];
+}
 
 const sheet = "hc:absolute hc:rounded-[.375em] hc:pointer-events-auto";
 const sheetShadow = "hc:shadow-[0_0_0_.5px_rgb(0_0_0/.25),0_1px_4px_rgb(0_0_0/.3)]";
@@ -62,9 +70,8 @@ function useDeckThemes() {
 }
 
 /**
- * Pick a theme from the fanned deck. Each blade shows, from its tip: the page's
- * background in that theme, the theme's hues, and its text color. The cover
- * names the picked theme, or the one under the pointer.
+ * Pick a theme from the fanned deck. The cover names the picked theme, or the
+ * one under the pointer.
  */
 export default function ThemeDeck({ onEdit }: { onEdit: () => void }) {
   const { resolved, background, setTheme, name } = useThemeConfigurator();
@@ -101,8 +108,6 @@ export default function ThemeDeck({ onEdit }: { onEdit: () => void }) {
         }}
       >
         {entries.map(([key, theme], i) => {
-          const { root, step: stepFrom } = resolveTheme(theme, { background });
-          const colors = [root.hex, ...themeHues(theme), stepFrom(root, 100).hex];
           return (
             <Radio.Root
               key={key}
@@ -113,24 +118,31 @@ export default function ThemeDeck({ onEdit }: { onEdit: () => void }) {
               className={cx(
                 sheet,
                 sheetShadow,
-                "hc:flex hc:flex-col hc:gap-[.125em] hc:p-[.125em] hc:cursor-pointer hc:bg-[#fff]",
+                "hc:flex hc:flex-col hc:cursor-pointer hc:bg-[#fff]",
                 "hc:transition-transform hc:duration-300 hc:ease-out hc:motion-reduce:transition-none",
                 // Each blade opens from behind the cover
                 "hc:transform-[rotate(var(--angle))_translateY(var(--pull))]",
                 "hc:group-data-starting-style:transform-[rotate(var(--closed))] hc:group-data-ending-style:transform-[rotate(var(--closed))]",
-                "hc:[--pull:0em] hc:hover:[--pull:-.5em] hc:data-checked:[--pull:-1em]",
+                "hc:[--pull:0em] hc:hover:[--pull:-.5em] hc:data-checked:[--pull:var(--picked)]",
               )}
               style={
                 {
                   ...place,
+                  gap: `${paper}em`,
+                  padding: `${paper}em`,
                   zIndex: entries.length - i,
                   "--angle": `${coverAngle + (i + 1) * step}deg`,
+                  "--picked": `${-pull}em`,
                   "--closed": `${coverAngle}deg`,
                 } as React.CSSProperties
               }
             >
-              {colors.map((color, chip) => (
-                <span key={chip} className="hc:h-[2.25em] hc:shrink-0 hc:first:rounded-t-[.25em]" style={{ backgroundColor: color }} />
+              {chipColors(theme, background).map((color, index) => (
+                <span
+                  key={index}
+                  className="hc:shrink-0 hc:first:rounded-t-[.25em]"
+                  style={{ height: `${chip}em`, backgroundColor: color }}
+                />
               ))}
             </Radio.Root>
           );
@@ -168,19 +180,68 @@ export default function ThemeDeck({ onEdit }: { onEdit: () => void }) {
   );
 }
 
-const miniAngles = [12, 34, 56, 78, 100];
+const sheetRect = { x: -width / 2, y: -reach, width, height: reach + tail, rx: 0.6, stroke: "#000", strokeOpacity: 0.35, strokeWidth: 0.12 };
 
-/** A small deck for the button: the cover, and a blade for each of the theme's hues. */
-export function MiniDeck({ theme, rivet }: { theme: Theme; rivet: string }) {
+/** Memoized: the button renders with every edit, which changes one blade at most. */
+const MiniBlade = React.memo(function MiniBlade({
+  theme,
+  background,
+  angle,
+  isPicked,
+}: {
+  theme: Theme;
+  background: number;
+  angle: number;
+  isPicked: boolean;
+}) {
   return (
-    <svg aria-hidden viewBox="0 0 28 28" className="hc:block hc:shrink-0 hc:size-[1.75em]">
-      {themeHues(theme)
-        .map((color, i) => (
-          <rect key={i} x="3.5" y="1" width="8" height="23" rx="1.5" fill={color} transform={`rotate(${miniAngles[i]} 7.5 20)`} />
+    <g transform={`rotate(${angle}) translate(0 ${isPicked ? -pull : 0})`}>
+      <rect {...sheetRect} fill="#fff" />
+      {chipColors(theme, background).map((color, index) => (
+        <rect
+          key={index}
+          x={paper - width / 2}
+          y={paper - reach + index * (chip + paper)}
+          width={width - 2 * paper}
+          height={chip}
+          fill={color}
+        />
+      ))}
+    </g>
+  );
+});
+
+/**
+ * The fanned deck in miniature, for the button. Its cover takes the button's
+ * text color, and `rivet` is the surface behind it.
+ */
+export function MiniDeck({ rivet }: { rivet: string }) {
+  const { background } = useThemeConfigurator();
+  const { entries, picked } = useDeckThemes();
+  const box = deckBox(entries.length);
+  const step = stepFor(entries.length);
+  return (
+    <svg
+      aria-hidden
+      viewBox={`${-box.x} ${-box.y} ${box.width} ${box.height}`}
+      className="hc:block hc:shrink-0 hc:size-[1.875em]"
+    >
+      {/* Last blade first, as each lies over the next */}
+      {entries
+        .map(([key, theme], i) => (
+          <MiniBlade
+            key={key}
+            theme={theme}
+            background={background}
+            angle={coverAngle + (i + 1) * step}
+            isPicked={key === picked}
+          />
         ))
         .reverse()}
-      <rect x="3.5" y="1" width="8" height="23" rx="1.5" fill="currentColor" transform="rotate(-8 7.5 20)" />
-      <circle cx="7.5" cy="20" r="1.5" fill={rivet} />
+      <g transform={`rotate(${coverAngle})`}>
+        <rect {...sheetRect} fill="currentColor" />
+        <circle r={1.1} fill={rivet} />
+      </g>
     </svg>
   );
 }

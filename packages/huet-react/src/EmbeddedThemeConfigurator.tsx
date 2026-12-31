@@ -257,7 +257,7 @@ function Picker({
           )}
           style={buttonStyle}
         >
-          <MiniDeck theme={theme} rivet={surface.hex} />
+          <MiniDeck rivet={surface.hex} />
           <IconChevronDown
             size="1em"
             stroke={2}
@@ -297,9 +297,9 @@ function Picker({
 }
 
 /**
- * A compact theme picker to place anywhere on the page: a small color deck in
- * the current theme's hues. Clicking it fans out a deck with a blade for each
- * of `themes`. Edit, on the deck's cover, opens the configurator in a popover:
+ * A compact theme picker to place anywhere on the page: a miniature color
+ * deck with a blade for each of `themes`, the current one pulled out. Clicking
+ * it fans out the full-size deck to pick from. Edit, on the deck's cover, opens the configurator in a popover:
  * a Themes tab with `themes`, and an Edit Theme tab. It takes the same props as
  * ThemeConfigurator, so the two stay in sync when given the same `value`.
  */

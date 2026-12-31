@@ -294,11 +294,15 @@ describe("EmbeddedThemeConfigurator modes", () => {
     await unmount();
   });
 
-  it("the button's deck shows the theme's hues, and its cover the button's text color", async () => {
-    const { button, unmount } = await trigger("contrast");
-    const fills = [...button.querySelectorAll("rect")].map((blade) => blade.getAttribute("fill"));
-    expect(fills.at(-1)).toBe("currentColor");
-    expect(fills.slice(0, -1).sort()).toEqual(Object.values(themes.Base.colors).sort());
+  it("the button's deck has a blade per theme on the page's background, with the current one pulled out", async () => {
+    const { button, unmount } = await trigger("contrast", 0);
+    // Drawn last to first, then the cover
+    const [cover, ...blades] = [...button.querySelectorAll("svg > g")].reverse();
+    expect(cover.querySelector("rect")!.getAttribute("fill")).toBe("currentColor");
+    const tips = blades.map((blade) => blade.querySelectorAll("rect")[1].getAttribute("fill"));
+    expect(tips).toEqual(Object.values(themes).map(({ neutral }) => neutral[0]));
+    const pulled = blades.map((blade) => !blade.getAttribute("transform")!.endsWith("translate(0 0)"));
+    expect(pulled).toEqual(Object.keys(themes).map((name) => name === "Base"));
     await unmount();
   });
 });
