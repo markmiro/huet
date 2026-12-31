@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { contrast as apcaContrast } from "../packages/huet/src/core/color";
-import { openConfigurator } from "./helpers/configurator";
+import { openConfigurator, pickTheme } from "./helpers/configurator";
 
 async function open(page: Page) {
   await page.goto("/forms");
@@ -113,8 +113,7 @@ test("disabled fields keep a faded outline, and disabled sliders keep their fill
   await expect(field).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
   await expect(field).not.toHaveCSS("border-top-color", "rgba(0, 0, 0, 0)");
   for (const theme of ["Base", "Orange Boost"]) {
-    await page.getByRole("button", { name: /^Theme:/ }).click();
-    await page.getByRole("dialog").getByRole("button", { name: theme, exact: true }).click();
+    await pickTheme(page, theme);
     await page.reload();
     await expect(page.locator("h1[data-theme-name]")).toHaveText(theme);
     const [fill, track, background] = await page.locator("form input[type=range][disabled]").evaluate((el) => {

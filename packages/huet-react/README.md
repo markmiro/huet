@@ -78,10 +78,14 @@ The panel remembers only its own UI state (which tab is open, whether it's colla
 
 ## Embedded theme configurator
 
-`EmbeddedThemeConfigurator` is the configurator behind a compact button you place anywhere in your layout, such as a toolbar. The button shows a mini map of the current theme: the theme's colors as dots, from highest to lowest contrast, over a pill of its gray ramp. Clicking it opens the configurator in a popover with two tabs:
+![The theme button open: a color deck fanned out over the page, with one blade per theme](https://raw.githubusercontent.com/markmiro/huet/master/docs/screenshots/theme-deck.png)
 
-- **Themes**: `themes` as a simple list, each on your page's background. Import a theme, reset edits, and, with `onThemesChange`, save edits as a new theme or remove one.
+`EmbeddedThemeConfigurator` is a theme picker you place anywhere in your layout, such as a toolbar. Its button is a small color deck in the current theme's hues. Clicking it fans out the full deck, with a blade for each of `themes`. From its tip, a blade shows the page's background in that theme, the theme's five hues, and its text color. Picking a blade applies the theme and leaves the deck open, so people can try several; arrow keys flip through them. The cover names the picked theme, or the one under the pointer.
+
+**Edit**, on the cover, opens the configurator in a popover with two tabs:
+
 - **Edit Theme**: the same editor as `ThemeConfigurator`.
+- **Themes**: `themes` as a simple list, each on your page's background. Import a theme, reset edits, and, with `onThemesChange`, save edits as a new theme or remove one.
 
 ```tsx
 import { EmbeddedThemeConfigurator } from "huet-react";
@@ -94,7 +98,7 @@ It takes the same props as `ThemeConfigurator`, plus:
 | Prop | Type | Effect |
 | --- | --- | --- |
 | `mode` | `"contrast" \| "outlined" \| "blended"` | `contrast` (default) inverts the button, so it's dark on light themes and light on dark ones. `outlined` gives it a full-contrast border. `blended` has no border until it's open. |
-| `side`, `align` | `"top" \| "right" \| "bottom" \| "left"`, `"start" \| "center" \| "end"` | Where the popover opens. Defaults to below, aligned to the end. |
+| `side`, `align` | `"top" \| "right" \| "bottom" \| "left"`, `"start" \| "center" \| "end"` | Where the deck and the popover open. Defaults to below, aligned to the end. |
 | `style` | `CSSProperties` | Inline styles for the wrapper, such as margins. Use this rather than a class: the wrapper resets its styles (see [Styling](#styling)), which overrides layered utilities such as Tailwind's. |
 
 Give a picker and a configurator the same `value` and `onChange`, and they stay in sync.

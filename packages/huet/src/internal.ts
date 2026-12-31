@@ -6,10 +6,11 @@
   with it, since previews of themes that aren't mounted can't use classes.
   `rampThrough` and `contrast` (the solver's APCA Lc) are for pages that
   place their own colors on a theme, such as the shadcn demo's accent and
-  chart palette. `fade` is how a theme's contrast below 1 fades a color
+  chart palette. `defaultColors` are the hues a theme gets when it doesn't set
+  its own. `fade` is how a theme's contrast below 1 fades a color
   toward the page, for colors such pages work out at full contrast.
 */
-export { resolveTheme, themeVariables } from "./core/theme";
+export { defaultColors, resolveTheme, themeVariables } from "./core/theme";
 export { rampThrough } from "./core/ramp";
 export type { RampThrough } from "./core/ramp";
 export { contrast } from "./core/color";

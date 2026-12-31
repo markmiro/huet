@@ -1,6 +1,5 @@
 // @vitest-environment happy-dom
 import { compile, optimize } from "@tailwindcss/node";
-import chroma from "chroma-js";
 import { readFileSync, readdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -295,16 +294,11 @@ describe("EmbeddedThemeConfigurator modes", () => {
     await unmount();
   });
 
-  it("contrast's mini map lists colors by contrast with the button's fill", async () => {
-    const { button, style, unmount } = await trigger("contrast");
-    // Distance in CIE L*, as the mini map sorts by
-    const lightness = (color: string) => chroma(color).get("lab.l");
-    const fill = lightness(style("--trigger-bg"));
-    const distances = [...button.querySelectorAll<HTMLElement>("[title]")].map((dot) =>
-      Math.abs(lightness(dot.style.backgroundColor) - fill),
-    );
-    expect(distances.length).toBeGreaterThan(1);
-    expect(distances).toEqual([...distances].sort((a, b) => b - a));
+  it("the button's deck shows the theme's hues, and its cover the button's text color", async () => {
+    const { button, unmount } = await trigger("contrast");
+    const fills = [...button.querySelectorAll("rect")].map((blade) => blade.getAttribute("fill"));
+    expect(fills.at(-1)).toBe("currentColor");
+    expect(fills.slice(0, -1).sort()).toEqual(Object.values(themes.Base.colors).sort());
     await unmount();
   });
 });

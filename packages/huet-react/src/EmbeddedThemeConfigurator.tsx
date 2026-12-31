@@ -10,11 +10,12 @@ import { HSpace } from "./private/AllExceptFirst";
 import Button, { JsonUploadButton } from "./private/Button";
 import ConfiguratorPortal, { injectStyles } from "./private/ConfiguratorPortal";
 import EditTheme from "./private/EditTheme";
-import Tabs, { asTab, TabPanel, tabEnum, type Tab } from "./private/Tabs";
+import Tabs, { TabPanel, tabEnum, type Tab } from "./private/Tabs";
 import usePersistentState, { asBoolean } from "./private/persistentState";
 import { usePortalContainer } from "./private/ui/portal";
 import { Switch } from "./private/ui/switch";
 import ErrorBoundary from "./private/ErrorBoundary";
+import ThemeDeck, { MiniDeck } from "./private/ThemeDeck";
 import ThemeMiniMap from "./private/ThemeMiniMap";
 import cx from "./private/cx";
 
@@ -178,7 +179,8 @@ const Configurator = React.memo(function Configurator({
   shouldThemeSelf: boolean;
   onShouldThemeSelfChange: (value: boolean) => void;
 }) {
-  const [currentTab, setCurrentTab] = usePersistentState<Tab>("embedded:currentTab", tabEnum.THEMES, asTab);
+  // Opened by the deck's Edit button, so it starts there rather than on the list
+  const [currentTab, setCurrentTab] = useState<Tab>(tabEnum.EDIT_THEME);
   return (
     <>
       <Tabs currentTab={currentTab} onTabChange={setCurrentTab}>
@@ -210,6 +212,7 @@ function Picker({
 }: Pick<EmbeddedThemeConfiguratorProps, "mode" | "side" | "align" | "style">) {
   const { theme, resolved, background, name = "Custom" } = useThemeConfigurator();
   const [isOpen, setIsOpen] = useState(false);
+  const [isEditing, setIsEditing] = useState(false);
   // Shared with the floating panel's switch
   const [shouldThemeSelf, setShouldThemeSelf] = usePersistentState("themer:shouldThemeSelf", true, asBoolean);
   useLayoutEffect(injectStyles, []);
@@ -233,7 +236,14 @@ function Picker({
   } as React.CSSProperties;
 
   return (
-    <Popover.Root open={isOpen} onOpenChange={setIsOpen}>
+    <Popover.Root
+      open={isOpen}
+      onOpenChange={(open) => {
+        setIsOpen(open);
+        // It always opens on the deck. Closing keeps what's shown while it animates out.
+        if (open) setIsEditing(false);
+      }}
+    >
       {/* Its own scoped container, so the host page's CSS can't restyle it */}
       <span data-huet-configurator="" style={{ fontSize: "inherit", ...style }}>
         <Popover.Trigger
@@ -247,7 +257,7 @@ function Picker({
           )}
           style={buttonStyle}
         >
-          <ThemeMiniMap theme={resolved} bg={surface} />
+          <MiniDeck theme={theme} rivet={surface.hex} />
           <IconChevronDown
             size="1em"
             stroke={2}
@@ -257,20 +267,28 @@ function Picker({
       </span>
       <ConfiguratorPortal theme={shouldThemeSelf ? theme : presets.Base} background={background}>
         <PanelPortal>
-          <Popover.Positioner side={side} align={align} sideOffset={6} collisionPadding={8} className="hc:z-[1000]">
-            <Popover.Popup
-              aria-label="Theme Configurator"
-              className={cx(
-                "huet-bg-0 huet-border-100 hc:border hc:rounded-lg hc:outline-none hc:font-ui hc:text-[.875rem]",
-                // As the panel's: 16% of the foreground, scaled by the theme's contrast
-                "hc:shadow-[0_6px_24px_color-mix(in_srgb,var(--huet-foreground)_calc(16%*var(--huet-configurator-contrast,1)),transparent)]",
-                "hc:overflow-hidden hc:flex hc:flex-col hc:w-[30em] hc:max-w-(--available-width)",
-                // The same size on both tabs, so switching doesn't move the edges
-                "hc:h-[min(52em,var(--available-height))]",
-              )}
-            >
-              <Configurator shouldThemeSelf={shouldThemeSelf} onShouldThemeSelfChange={setShouldThemeSelf} />
-            </Popover.Popup>
+          <Popover.Positioner side={side} align={align} sideOffset={6} collisionPadding={8} className="hc:z-[1000] hc:pointer-events-none">
+            {isEditing ? (
+              <Popover.Popup
+                key="editor"
+                aria-label="Theme Configurator"
+                className={cx(
+                  "huet-bg-0 huet-border-100 hc:border hc:rounded-lg hc:outline-none hc:font-ui hc:text-[.875rem]",
+                  // As the panel's: 16% of the foreground, scaled by the theme's contrast
+                  "hc:shadow-[0_6px_24px_color-mix(in_srgb,var(--huet-foreground)_calc(16%*var(--huet-configurator-contrast,1)),transparent)]",
+                  "hc:pointer-events-auto hc:overflow-hidden hc:flex hc:flex-col hc:w-[30em] hc:max-w-(--available-width)",
+                  // The same size on both tabs, so switching doesn't move the edges
+                  "hc:h-[min(52em,var(--available-height))]",
+                )}
+              >
+                <Configurator shouldThemeSelf={shouldThemeSelf} onShouldThemeSelfChange={setShouldThemeSelf} />
+              </Popover.Popup>
+            ) : (
+              // No box of its own: clicks between the blades reach the page, and close it
+              <Popover.Popup key="deck" aria-label="Themes" className="hc:group hc:outline-none hc:font-ui">
+                <ThemeDeck onEdit={() => setIsEditing(true)} />
+              </Popover.Popup>
+            )}
           </Popover.Positioner>
         </PanelPortal>
       </ConfiguratorPortal>
@@ -279,10 +297,10 @@ function Picker({
 }
 
 /**
- * A compact theme picker to place anywhere on the page. It shows a mini map of
- * the current theme: its colors from highest to lowest contrast, over its gray
- * ramp. Clicking it opens the configurator in a popover: a Themes tab with
- * `themes`, and an Edit Theme tab. It takes the same props as
+ * A compact theme picker to place anywhere on the page: a small color deck in
+ * the current theme's hues. Clicking it fans out a deck with a blade for each
+ * of `themes`. Edit, on the deck's cover, opens the configurator in a popover:
+ * a Themes tab with `themes`, and an Edit Theme tab. It takes the same props as
  * ThemeConfigurator, so the two stay in sync when given the same `value`.
  */
 export default function EmbeddedThemeConfigurator({
